@@ -5,8 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,11 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Violet = Color(0xFF8D72C7)
-private val DarkBg = Color(0xFF15131B)
-private val DarkPanel = Color(0xFF211E29)
-private val LightBg = Color(0xFFF3F1F7)
+private val Teal = Color(0xFF32B8B0)
+private val DarkBg = Color(0xFF17232D)
+private val DarkPanel = Color(0xFF243541)
+private val DarkPanelAlt = Color(0xFF344956)
+private val LightBg = Color(0xFFEAF0F2)
 private val LightPanel = Color(0xFFFFFFFF)
+private val LightPanelAlt = Color(0xFFDCE5E8)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,7 +40,6 @@ private fun Zei3DApp() {
     var inWorkspace by remember { mutableStateOf(false) }
     var projectName by remember { mutableStateOf("Untitled Project") }
 
-    // Verify that the C++ mesh library and JNI bridge are callable on-device.
     val nativeMeshStatus = remember {
         runCatching {
             val vertices = NativeBridge.getCubeVertices(2.0f)
@@ -46,40 +50,33 @@ private fun Zei3DApp() {
 
     val background = if (darkMode) DarkBg else LightBg
     val panel = if (darkMode) DarkPanel else LightPanel
-    val foreground = if (darkMode) Color(0xFFF4F0FA) else Color(0xFF211D2A)
-    val muted = if (darkMode) Color(0xFFAAA3B6) else Color(0xFF716B7B)
+    val panelAlt = if (darkMode) DarkPanelAlt else LightPanelAlt
+    val foreground = if (darkMode) Color(0xFFEAF3F4) else Color(0xFF20313A)
+    val muted = if (darkMode) Color(0xFFA4B6BC) else Color(0xFF71838A)
 
     MaterialTheme(
         colorScheme = if (darkMode) darkColorScheme(
-            primary = Violet, background = background, surface = panel,
+            primary = Teal, background = background, surface = panel,
             onBackground = foreground, onSurface = foreground
         ) else lightColorScheme(
-            primary = Violet, background = background, surface = panel,
+            primary = Teal, background = background, surface = panel,
             onBackground = foreground, onSurface = foreground
         )
     ) {
         Surface(Modifier.fillMaxSize(), color = background) {
             if (inWorkspace) {
                 WorkspaceScreen(
-                    projectName = projectName,
-                    darkMode = darkMode,
-                    onBack = { inWorkspace = false },
-                    foreground = foreground,
-                    muted = muted,
-                    panel = panel,
-                    nativeMeshStatus = nativeMeshStatus
+                    projectName, darkMode, foreground, muted, panel, panelAlt,
+                    nativeMeshStatus, onBack = { inWorkspace = false }
                 )
             } else {
                 HomeScreen(
-                    darkMode = darkMode,
+                    darkMode, foreground, muted, panel,
                     onThemeToggle = { darkMode = !darkMode },
                     onNewProject = {
                         projectName = "Untitled Project"
                         inWorkspace = true
-                    },
-                    foreground = foreground,
-                    muted = muted,
-                    panel = panel
+                    }
                 )
             }
         }
@@ -89,49 +86,29 @@ private fun Zei3DApp() {
 @Composable
 private fun HomeScreen(
     darkMode: Boolean,
-    onThemeToggle: () -> Unit,
-    onNewProject: () -> Unit,
     foreground: Color,
     muted: Color,
-    panel: Color
+    panel: Color,
+    onThemeToggle: () -> Unit,
+    onNewProject: () -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Zei3D", color = Violet, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                Text("ANDROID 3D CREATION SUITE  ·  0.1.0", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
+                Text("Zei3D", color = Teal, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                Text("3D MODELING WORKSPACE  ·  0.1.0", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
             }
-            Text(
-                if (darkMode) "☀" else "☾",
-                color = foreground,
-                fontSize = 24.sp,
-                modifier = Modifier.clickable { onThemeToggle() }.padding(10.dp)
-            )
+            Text(if (darkMode) "☀" else "☾", color = foreground, fontSize = 24.sp,
+                modifier = Modifier.clickable { onThemeToggle() }.padding(10.dp))
         }
-
-        Spacer(Modifier.height(14.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Create something.", color = foreground, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
-            Text("Your 3D workspace starts here.", color = muted, fontSize = 14.sp)
-        }
-
-        ActionCard("＋", "New Project", "Start with an empty 3D scene", panel, foreground, onNewProject)
-        ActionCard("▱", "Open Project", "Project loading arrives in M4", panel, foreground) { }
         Spacer(Modifier.height(8.dp))
-        Text("RECENT PROJECTS", color = muted, fontSize = 11.sp, letterSpacing = 1.2.sp)
-        Surface(color = panel, shape = RoundedCornerShape(14.dp)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("◇", color = Violet, fontSize = 25.sp)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("No projects yet", color = foreground, fontWeight = FontWeight.Medium)
-                    Text("Your saved projects will appear here.", color = muted, fontSize = 12.sp)
-                }
-            }
-        }
+        Text("Create something.", color = foreground, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
+        Text("A touch-first 3D modeling workspace.", color = muted, fontSize = 14.sp)
+        ActionCard("＋", "New Project", "Start a new 3D scene", panel, foreground, onNewProject)
+        ActionCard("▱", "Open Project", "Project loading will be added in a later milestone", panel, foreground) { }
         Spacer(Modifier.weight(1f))
         Text("Modeling engine first. Built for touch.", color = muted, fontSize = 11.sp)
     }
@@ -139,24 +116,19 @@ private fun HomeScreen(
 
 @Composable
 private fun ActionCard(
-    icon: String,
-    title: String,
-    subtitle: String,
-    panel: Color,
-    foreground: Color,
-    onClick: () -> Unit
+    icon: String, title: String, subtitle: String,
+    panel: Color, foreground: Color, onClick: () -> Unit
 ) {
     Surface(
-        color = panel,
-        shape = RoundedCornerShape(16.dp),
+        color = panel, shape = RoundedCornerShape(8.dp),
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, color = Violet, fontSize = 25.sp)
+            Text(icon, color = Teal, fontSize = 25.sp)
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(title, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(subtitle, color = foreground.copy(alpha = 0.62f), fontSize = 12.sp)
+                Text(subtitle, color = foreground.copy(alpha = 0.65f), fontSize = 12.sp)
             }
         }
     }
@@ -166,45 +138,106 @@ private fun ActionCard(
 private fun WorkspaceScreen(
     projectName: String,
     darkMode: Boolean,
-    onBack: () -> Unit,
     foreground: Color,
     muted: Color,
     panel: Color,
-    nativeMeshStatus: String
+    panelAlt: Color,
+    nativeMeshStatus: String,
+    onBack: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    var activeTool by remember { mutableStateOf("Select") }
+    var editMode by remember { mutableStateOf("Object Mode") }
+    val viewport = if (darkMode) Color(0xFF1B2A34) else Color(0xFFDCE5E8)
+
+    Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().background(panel).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().background(panel).padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("‹", color = foreground, fontSize = 28.sp, modifier = Modifier.clickable { onBack() })
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(projectName, color = foreground, fontWeight = FontWeight.SemiBold)
-                Text("Object Mode  ·  Scene", color = muted, fontSize = 11.sp)
+            Text("‹", color = foreground, fontSize = 26.sp,
+                modifier = Modifier.clickable { onBack() }.padding(end = 10.dp))
+            Text("Zei3D", color = Teal, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Spacer(Modifier.width(16.dp))
+            Text(projectName, color = foreground, fontSize = 12.sp)
+            Spacer(Modifier.weight(1f))
+            listOf("File", "Edit", "Add", "View", "Mode", "Export").forEach { item ->
+                Text(item, color = muted, fontSize = 11.sp,
+                    modifier = Modifier.clickable {
+                        if (item == "Mode") editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode"
+                    }.padding(horizontal = 7.dp, vertical = 8.dp))
             }
-            Text("⋮", color = foreground, fontSize = 23.sp)
         }
-        Box(
-            Modifier.weight(1f).fillMaxWidth().padding(12.dp)
-                .background(if (darkMode) Color(0xFF191720) else Color(0xFFE5E2EB), RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("3D VIEWPORT", color = muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
-                Text("Viewport integration in progress", color = foreground, fontSize = 15.sp)
-                Text("Native mesh core is connected separately.", color = muted, fontSize = 11.sp)
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.width(52.dp).fillMaxHeight().background(panel).padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                listOf("Select", "Move", "Scale", "Rotate").forEach { tool ->
+                    val selected = activeTool == tool
+                    Surface(
+                        color = if (selected) Teal.copy(alpha = 0.20f) else Color.Transparent,
+                        shape = RoundedCornerShape(5.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp)
+                            .clickable { activeTool = tool }
+                    ) {
+                        Column(Modifier.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                when (tool) { "Select" -> "⌖"; "Move" -> "✥"; "Scale" -> "□"; else -> "⟳" },
+                                color = if (selected) Teal else foreground, fontSize = 20.sp
+                            )
+                            Text(tool, color = if (selected) Teal else muted, fontSize = 8.sp)
+                        }
+                    }
+                }
+            }
+            Box(
+                Modifier.weight(1f).fillMaxHeight().padding(7.dp)
+                    .background(viewport, RoundedCornerShape(4.dp))
+            ) {
+                Column(Modifier.align(Alignment.TopStart).padding(10.dp)) {
+                    Text(editMode, color = foreground, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Scene View  ·  Perspective", color = muted, fontSize = 9.sp)
+                }
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("3D VIEWPORT", color = muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Viewport engine integration", color = foreground, fontSize = 14.sp)
+                    Text("Grid · XYZ axes · Transform gizmo", color = muted, fontSize = 10.sp)
+                    Text("Active tool: $activeTool", color = Teal, fontSize = 10.sp)
+                }
+                Text("X  Y  Z", color = muted, fontSize = 9.sp,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+            }
+            Column(
+                Modifier.width(190.dp).fillMaxHeight().background(panel).verticalScroll(rememberScrollState())
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("SCENE HIERARCHY", color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                listOf("▾ Scene", "   ◇ Collection", "      ◻ Cube", "      ◉ Camera", "      ☼ Light").forEach {
+                    Text(it, color = foreground, fontSize = 11.sp,
+                        modifier = Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.45f), RoundedCornerShape(3.dp)).padding(7.dp))
+                }
+                Divider(color = muted.copy(alpha = 0.25f))
+                Text("PROPERTIES", color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                Text("Transform", color = foreground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                listOf("Location", "Rotation", "Scale", "Dimensions").forEach {
+                    Text("$it     X  0.00", color = muted, fontSize = 10.sp,
+                        modifier = Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.35f), RoundedCornerShape(3.dp)).padding(7.dp))
+                }
+                Divider(color = muted.copy(alpha = 0.25f))
+                Text("NATIVE MESH", color = muted, fontSize = 9.sp)
+                Text(nativeMeshStatus, color = Teal, fontSize = 9.sp)
             }
         }
         Row(
-            Modifier.fillMaxWidth().background(panel).padding(10.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            Modifier.fillMaxWidth().background(panel).padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf("Select", "Move", "Rotate", "Scale").forEach {
-                Text(it, color = foreground, fontSize = 11.sp, modifier = Modifier.padding(8.dp))
-            }
+            Text("Ready", color = muted, fontSize = 9.sp)
+            Spacer(Modifier.weight(1f))
+            Text("Object Mode  ·  Zei3D 0.1.0", color = muted, fontSize = 9.sp)
         }
-        Text("OUTLINER  ·  Camera  ·  Light  ·  Cube", color = muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
-        Text("NATIVE MESH  ·  $nativeMeshStatus", color = muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
     }
 }
