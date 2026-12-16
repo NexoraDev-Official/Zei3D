@@ -106,7 +106,7 @@ private fun HomeScreen(
         }
         Spacer(Modifier.height(8.dp))
         Text("Create something.", color = foreground, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
-        Text("A touch-first 3D modeling workspace.", color = muted, fontSize = 14.sp)
+        Text("A touch-first 3D modeling workspace.", color = muted, fontSize = 12.sp)
         ActionCard("＋", "New Project", "Start a new 3D scene", panel, foreground, onNewProject)
         ActionCard("▱", "Open Project", "Project loading will be added in a later milestone", panel, foreground) { }
         Spacer(Modifier.weight(1f))
@@ -149,27 +149,28 @@ private fun WorkspaceScreen(
     var editMode by remember { mutableStateOf("Object Mode") }
     val viewport = if (darkMode) Color(0xFF1B2A34) else Color(0xFFDCE5E8)
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(8.dp)
+        .background(panel, RoundedCornerShape(6.dp)).padding(4.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(panel).padding(horizontal = 12.dp, vertical = 7.dp),
+            Modifier.fillMaxWidth().height(38.dp).background(panel).padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("‹", color = foreground, fontSize = 26.sp,
-                modifier = Modifier.clickable { onBack() }.padding(end = 10.dp))
-            Text("Zei3D", color = Teal, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Spacer(Modifier.width(16.dp))
-            Text(projectName, color = foreground, fontSize = 12.sp)
+            Text("‹", color = foreground, fontSize = 22.sp,
+                modifier = Modifier.clickable { onBack() }.padding(end = 7.dp))
+            Text("Zei3D", color = Teal, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Spacer(Modifier.width(11.dp))
+            Text(projectName, color = foreground, fontSize = 9.sp)
             Spacer(Modifier.weight(1f))
             listOf("File", "Edit", "Add", "View", "Mode", "Export").forEach { item ->
-                Text(item, color = muted, fontSize = 11.sp,
+                Text(item, color = muted, fontSize = 9.sp,
                     modifier = Modifier.clickable {
                         if (item == "Mode") editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode"
-                    }.padding(horizontal = 7.dp, vertical = 8.dp))
+                    }.padding(horizontal = 5.dp, vertical = 6.dp))
             }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Column(
-                Modifier.width(52.dp).fillMaxHeight().background(panel).padding(vertical = 8.dp),
+                Modifier.width(44.dp).fillMaxHeight().background(panel).padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
@@ -181,23 +182,23 @@ private fun WorkspaceScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp)
                             .clickable { activeTool = tool }
                     ) {
-                        Column(Modifier.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 when (tool) { "Select" -> "⌖"; "Move" -> "✥"; "Scale" -> "□"; else -> "⟳" },
-                                color = if (selected) Teal else foreground, fontSize = 20.sp
+                                color = if (selected) Teal else foreground, fontSize = 18.sp
                             )
-                            Text(tool, color = if (selected) Teal else muted, fontSize = 8.sp)
+                            Text(tool, color = if (selected) Teal else muted, fontSize = 7.sp)
                         }
                     }
                 }
             }
             Box(
-                Modifier.weight(1f).fillMaxHeight().padding(7.dp)
+                Modifier.weight(1f).fillMaxHeight().padding(5.dp)
                     .background(viewport, RoundedCornerShape(4.dp))
             ) {
                 Column(Modifier.align(Alignment.TopStart).padding(10.dp)) {
-                    Text(editMode, color = foreground, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Scene View  ·  Perspective", color = muted, fontSize = 9.sp)
+                    Text(editMode, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Scene View  ·  Perspective", color = muted, fontSize = 8.sp)
                 }
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("3D VIEWPORT", color = muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
@@ -210,7 +211,7 @@ private fun WorkspaceScreen(
                     modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
             }
             Column(
-                Modifier.width(190.dp).fillMaxHeight().background(panel).verticalScroll(rememberScrollState())
+                Modifier.width(164.dp).fillMaxHeight().background(panel).verticalScroll(rememberScrollState())
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
