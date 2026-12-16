@@ -148,97 +148,144 @@ private fun WorkspaceScreen(
     var activeTool by remember { mutableStateOf("Select") }
     var editMode by remember { mutableStateOf("Object Mode") }
     val viewport = if (darkMode) Color(0xFF1B2A34) else Color(0xFFDCE5E8)
+    val line = muted.copy(alpha = 0.28f)
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(8.dp)
-        .background(panel, RoundedCornerShape(6.dp)).padding(4.dp)) {
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            .padding(horizontal = 7.dp, vertical = 5.dp)
+            .background(panel, RoundedCornerShape(5.dp)).padding(4.dp)
+    ) {
+        // Header: icon and project identity, like the supplied Zei3D sketch.
         Row(
-            Modifier.fillMaxWidth().height(38.dp).background(panel).padding(horizontal = 9.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("‹", color = foreground, fontSize = 22.sp,
-                modifier = Modifier.clickable { onBack() }.padding(end = 7.dp))
-            Text("Zei3D", color = Teal, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Spacer(Modifier.width(11.dp))
-            Text(projectName, color = foreground, fontSize = 9.sp)
+            Text("‹", color = foreground, fontSize = 21.sp,
+                modifier = Modifier.clickable { onBack() }.padding(end = 8.dp))
+            Text("◈", color = Teal, fontSize = 17.sp)
+            Text("  Zei3D", color = foreground, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("  :  $projectName", color = foreground, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
+            Text("0.1.0", color = muted, fontSize = 9.sp)
+        }
+        Divider(color = line, thickness = 1.dp)
+        Row(
+            Modifier.fillMaxWidth().height(29.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             listOf("File", "Edit", "Add", "View", "Mode", "Export").forEach { item ->
-                Text(item, color = muted, fontSize = 9.sp,
+                Text(item, color = foreground, fontSize = 10.sp,
                     modifier = Modifier.clickable {
                         if (item == "Mode") editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode"
-                    }.padding(horizontal = 5.dp, vertical = 6.dp))
+                    }.padding(horizontal = 7.dp, vertical = 5.dp))
             }
         }
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            Column(
-                Modifier.width(44.dp).fillMaxHeight().background(panel).padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                listOf("Select", "Move", "Scale", "Rotate").forEach { tool ->
-                    val selected = activeTool == tool
-                    Surface(
-                        color = if (selected) Teal.copy(alpha = 0.20f) else Color.Transparent,
-                        shape = RoundedCornerShape(5.dp),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp)
-                            .clickable { activeTool = tool }
+        Divider(color = line, thickness = 1.dp)
+
+        Row(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
+            // Left zone: transform tools above, properties below.
+            Column(Modifier.width(146.dp).fillMaxHeight().background(panel)) {
+                Column(
+                    Modifier.fillMaxWidth().weight(0.36f).padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("Select", "Move", "Scale", "Rotate").forEach { tool ->
+                        val selected = activeTool == tool
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .background(if (selected) Teal.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(4.dp))
+                                .clickable { activeTool = tool }.padding(horizontal = 7.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(when (tool) { "Select" -> "⌖"; "Move" -> "✥"; "Scale" -> "□"; else -> "⟳" },
+                                color = if (selected) Teal else foreground, fontSize = 15.sp)
+                            Text("  $tool", color = if (selected) Teal else foreground, fontSize = 9.sp)
+                        }
+                    }
+                }
+                Divider(color = line, thickness = 1.dp)
+                Column(
+                    Modifier.fillMaxWidth().weight(0.64f).verticalScroll(rememberScrollState()).padding(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("PROPERTIES", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text("Transform", color = foreground, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    listOf("Location", "Rotation", "Scale", "Dimensions").forEach { label ->
+                        Column(Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.42f), RoundedCornerShape(3.dp)).padding(6.dp)) {
+                            Text(label, color = muted, fontSize = 9.sp)
+                            Text("X  0.00     Y  0.00     Z  0.00", color = foreground, fontSize = 8.sp)
+                        }
+                    }
+                    Text("Object", color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Mesh data", color = muted, fontSize = 9.sp)
+                    Text(nativeMeshStatus, color = Teal, fontSize = 8.sp)
+                }
+            }
+
+            // Center zone: large viewport, feature strip, and modeling tools at bottom.
+            Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 5.dp)) {
+                Box(
+                    Modifier.weight(0.78f).fillMaxWidth()
+                        .background(viewport, RoundedCornerShape(4.dp))
+                ) {
+                    Column(Modifier.align(Alignment.TopStart).padding(9.dp)) {
+                        Text(editMode, color = foreground, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Perspective  ·  Scene View", color = muted, fontSize = 8.sp)
+                    }
+                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("VIEWPORT", color = foreground, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text("3D scene workspace", color = muted, fontSize = 9.sp)
+                        Text("Active tool: $activeTool", color = Teal, fontSize = 9.sp)
+                    }
+                    Column(
+                        Modifier.align(Alignment.TopEnd).padding(7.dp).widthIn(min = 120.dp)
+                            .background(panel.copy(alpha = 0.94f), RoundedCornerShape(4.dp)).padding(7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(Modifier.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                when (tool) { "Select" -> "⌖"; "Move" -> "✥"; "Scale" -> "□"; else -> "⟳" },
-                                color = if (selected) Teal else foreground, fontSize = 18.sp
-                            )
-                            Text(tool, color = if (selected) Teal else muted, fontSize = 7.sp)
+                        Text("FITUR TAMBAHAN", color = foreground, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Divider(color = line, modifier = Modifier.padding(vertical = 4.dp))
+                        Text("Blueprint   ·   MCP", color = muted, fontSize = 8.sp)
+                    }
+                    Text("X   Y   Z", color = muted, fontSize = 8.sp, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+                }
+                Spacer(Modifier.height(5.dp))
+                Column(
+                    Modifier.weight(0.22f).fillMaxWidth()
+                        .background(panel, RoundedCornerShape(4.dp)).padding(7.dp)
+                ) {
+                    Text("MODELING TOOLS", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf("Mesh", "Extrude", "Inset", "Bevel", "Loop Cut", "Knife", "Boolean").forEach { tool ->
+                            Box(Modifier.weight(1f).background(panelAlt.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text(tool, color = foreground, fontSize = 8.sp)
+                            }
                         }
                     }
                 }
             }
-            Box(
-                Modifier.weight(1f).fillMaxHeight().padding(5.dp)
-                    .background(viewport, RoundedCornerShape(4.dp))
-            ) {
-                Column(Modifier.align(Alignment.TopStart).padding(10.dp)) {
-                    Text(editMode, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Scene View  ·  Perspective", color = muted, fontSize = 8.sp)
-                }
-                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("3D VIEWPORT", color = muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Viewport engine integration", color = foreground, fontSize = 14.sp)
-                    Text("Grid · XYZ axes · Transform gizmo", color = muted, fontSize = 10.sp)
-                    Text("Active tool: $activeTool", color = Teal, fontSize = 10.sp)
-                }
-                Text("X  Y  Z", color = muted, fontSize = 9.sp,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
-            }
+
+            // Right zone is dedicated to the scene explorer/outliner.
             Column(
-                Modifier.width(164.dp).fillMaxHeight().background(panel).verticalScroll(rememberScrollState())
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                Modifier.width(150.dp).fillMaxHeight().background(panel).padding(7.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("SCENE HIERARCHY", color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
-                listOf("▾ Scene", "   ◇ Collection", "      ◻ Cube", "      ◉ Camera", "      ☼ Light").forEach {
-                    Text(it, color = foreground, fontSize = 11.sp,
-                        modifier = Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.45f), RoundedCornerShape(3.dp)).padding(7.dp))
+                Text("EXPLORER / OUTLINER", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Divider(color = line)
+                listOf("▾ Scene", "   ▾ Collection", "      ◻ Cube", "      ◉ Camera", "      ☼ Light").forEach { entry ->
+                    Text(entry, color = foreground, fontSize = 9.sp,
+                        modifier = Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.35f), RoundedCornerShape(3.dp)).padding(6.dp))
                 }
-                Divider(color = muted.copy(alpha = 0.25f))
-                Text("PROPERTIES", color = muted, fontSize = 9.sp, letterSpacing = 1.sp)
-                Text("Transform", color = foreground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                listOf("Location", "Rotation", "Scale", "Dimensions").forEach {
-                    Text("$it     X  0.00", color = muted, fontSize = 10.sp,
-                        modifier = Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.35f), RoundedCornerShape(3.dp)).padding(7.dp))
-                }
-                Divider(color = muted.copy(alpha = 0.25f))
-                Text("NATIVE MESH", color = muted, fontSize = 9.sp)
-                Text(nativeMeshStatus, color = Teal, fontSize = 9.sp)
             }
         }
         Row(
-            Modifier.fillMaxWidth().background(panel).padding(horizontal = 10.dp, vertical = 5.dp),
+            Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Ready", color = muted, fontSize = 9.sp)
+            Text("Ready", color = muted, fontSize = 8.sp)
             Spacer(Modifier.weight(1f))
-            Text("Object Mode  ·  Zei3D 0.1.0", color = muted, fontSize = 9.sp)
+            Text("Zei3D  ·  $editMode", color = muted, fontSize = 8.sp)
         }
     }
 }
