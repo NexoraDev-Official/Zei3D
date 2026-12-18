@@ -227,12 +227,13 @@ class MainActivity:ComponentActivity(){
                         Text("+Next",color=fg,fontSize=8.sp,modifier=Modifier.clickable{selectNextMeshElement(true)}.padding(horizontal=4.dp,vertical=6.dp))
                         Text("All",color=fg,fontSize=8.sp,modifier=Modifier.clickable{selectAllMeshElements()}.padding(horizontal=4.dp,vertical=6.dp))
                         Text("Extrude",color=BlenderOrange,fontSize=8.sp,modifier=Modifier.clickable{
-                            if(meshMode!=MeshElementMode.FACE){meshMode=MeshElementMode.FACE;editableMesh=editableMesh.deepCopy().also{it.selectFace(0)}}
+                            if(meshMode!=MeshElementMode.FACE) meshMode=MeshElementMode.FACE
+                            if(editableMesh.selectedFaces.isEmpty()) editableMesh=editableMesh.deepCopy().also{it.selectFace(0)}
                             applyMeshEdit("Face extruded"){it.extrudeSelectedFaces(.5f)}
                         }.padding(horizontal=4.dp,vertical=6.dp))
                         Text("Subdivide",color=fg,fontSize=8.sp,modifier=Modifier.clickable{
                             if(editableMesh.selectedEdges.isEmpty()){val first=editableMesh.edges.firstOrNull();if(first!=null)editableMesh=editableMesh.deepCopy().also{it.selectEdge(first)}}
-                            applyMeshEdit("Edges subdivided"){it.subdivideSelectedEdges()}
+                            applyMeshEdit("Edges subdivided"){val changed=it.subdivideSelectedEdges();if(changed)meshMode=MeshElementMode.VERTEX;changed}
                         }.padding(horizontal=4.dp,vertical=6.dp))
                         Text("Merge",color=fg,fontSize=8.sp,modifier=Modifier.clickable{applyMeshEdit("Vertices merged"){it.mergeSelectedVertices()}}.padding(horizontal=4.dp,vertical=6.dp))
                     }
