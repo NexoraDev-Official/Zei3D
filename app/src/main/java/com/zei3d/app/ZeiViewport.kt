@@ -14,14 +14,26 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f; private var panMode=false
     private var onSelect: ((String?) -> Unit)? = null
     private var onTransform: ((String, String, Float, Float) -> Unit)? = null
-    fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform) }
+    private var onTransformStart: (() -> Unit)? = null
+    private var onTransformEnd: (() -> Unit)? = null
+    private var transformGesture = false
+    fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit, start: () -> Unit = {}, end: () -> Unit = {}) {
+        onSelect=select; onTransform=transform; onTransformStart=start; onTransformEnd=end
+        sceneRenderer.setInteractionCallbacks(select,transform)
+    }
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
         renderMode=RENDERMODE_CONTINUOUSLY
         setOnTouchListener { _, e ->
             when(e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; downX=e.x; downY=e.y; sceneRenderer.beginGizmoDrag(e.x,e.y,width.toFloat(),height.toFloat()); true }
+                MotionEvent.ACTION_DOWN -> {
+                    lastX=e.x; lastY=e.y; downX=e.x; downY=e.y
+                    sceneRenderer.beginGizmoDrag(e.x,e.y,width.toFloat(),height.toFloat())
+                    transformGesture=sceneRenderer.hasGizmoAxis()
+                    if(transformGesture) onTransformStart?.invoke()
+                    true
+                }
                 MotionEvent.ACTION_POINTER_DOWN -> { lastDistance=spacing(e); true }
                 MotionEvent.ACTION_MOVE -> {
                     if(e.pointerCount>=2) {
@@ -37,9 +49,11 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
                 }
                 MotionEvent.ACTION_UP -> {
                     if(e.pointerCount==1 && hypot(e.x-downX,e.y-downY)<10f) sceneRenderer.pick(e.x,e.y,width.toFloat(),height.toFloat())
+                    if(transformGesture) onTransformEnd?.invoke()
+                    transformGesture=false
                     lastDistance=0f; true
                 }
-                MotionEvent.ACTION_POINTER_UP -> { lastDistance=0f; true }
+                MotionEvent.ACTION_POINTER_UP -> { if(transformGesture) onTransformEnd?.invoke(); transformGesture=false; lastDistance=0f; true }
                 else -> true
             }
         }
@@ -73,6 +87,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var axisScreenY = 0f
     fun setInteractionCallbacks(select:(String?)->Unit, transform:(String,String,Float,Float)->Unit){selectCallback=select;transformCallback=transform}
     fun isTransformTool()=activeTool in listOf("Move","Rotate","Scale")
+    fun hasGizmoAxis()=gizmoAxis!=null
     fun beginGizmoDrag(x:Float,y:Float,w:Float,h:Float){
         gizmoAxis=null
         val obj=objects.firstOrNull{it.id==activeId}?:return
