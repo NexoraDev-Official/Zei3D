@@ -86,7 +86,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->if(uri!=null)runCatching{context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(savedPayload)};status="Project saved"} .onFailure{status="Save failed: ${it.message}" }}
     val openLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null)runCatching{val data=context.contentResolver.openInputStream(uri)!!.bufferedReader().use{it.readText()};scene.load(data);sync("Project opened")} .onFailure{status="Open failed: ${it.message}"}}
     LaunchedEffect(revision,selectedId,viewport){viewport?.setScene(objects,selectedId)}
-    Column(Modifier.fillMaxSize().background(if(dark)DarkBg:LightBg).padding(2.dp)){
+    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
         Row(Modifier.fillMaxWidth().height(29.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box{Text("File ▾",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showFile=true}.padding(8.dp));DropdownMenu(showFile,{showFile=false}){DropdownMenuItem(text={Text("New")},onClick={scene.clear();scene.add(PrimitiveType.CUBE,"Cube",false);sync("New scene")});DropdownMenuItem(text={Text("Open…")},onClick={openLauncher.launch(arrayOf("application/json"))});DropdownMenuItem(text={Text("Save As…")},onClick={savedPayload=scene.serialize();saveLauncher.launch("Untitled.zei3d")})}}
