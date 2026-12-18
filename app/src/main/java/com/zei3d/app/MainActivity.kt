@@ -44,12 +44,16 @@ private fun Modifier.zeiPanel():Modifier=this.drawBehind{
 class MainActivity:ComponentActivity(){
     @Suppress("DEPRECATION")
     private fun hideSystemBars(){
+        if(android.os.Build.VERSION.SDK_INT>=28){
+            window.attributes=window.attributes.apply {
+                layoutInDisplayCutoutMode=android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+            }
+        }
         window.decorView.systemUiVisibility=(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
             or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+            or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
     }
     override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);hideSystemBars();setContent{Zei3DApp()}}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideSystemBars()}
@@ -100,7 +104,16 @@ class MainActivity:ComponentActivity(){
     fun sync(message:String="Ready"){selectedId=scene.activeId;revision++;status=message}
     fun add(type:PrimitiveType){val name=when(type){PrimitiveType.CUBE->"Cube";PrimitiveType.PLANE->"Plane";PrimitiveType.UV_SPHERE->"Sphere";PrimitiveType.CYLINDER->"Cylinder"};scene.add(type,name);sync("$name added")}
     fun transform(group:Int,axis:Int,value:Float){scene.updateActive{o->when(group){0->when(axis){0->o.location.x=value;1->o.location.y=value;else->o.location.z=value};1->when(axis){0->o.rotation.x=value;1->o.rotation.y=value;else->o.rotation.z=value};else->when(axis){0->o.scale.x=value.coerceAtLeast(.01f);1->o.scale.y=value.coerceAtLeast(.01f);else->o.scale.z=value.coerceAtLeast(.01f)}}};sync("Transform updated")}
-    val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->if(uri!=null)runCatching{context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(savedPayload)};status="Project saved"} .onFailure{status="Save failed: ${it.message}" }}
+    var closeAfterSave by remember { mutableStateOf(false) }
+    val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->
+        if(uri!=null)runCatching{
+            val output=context.contentResolver.openOutputStream(uri) ?: error("Cannot open destination")
+            output.bufferedWriter().use{it.write(savedPayload)}
+            status="Project saved"
+            if(closeAfterSave){closeAfterSave=false;onBack()}
+        }.onFailure{closeAfterSave=false;status="Save failed: ${it.message}"}
+        else {closeAfterSave=false;status="Save cancelled"}
+    }
     val openLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null)runCatching{val data=context.contentResolver.openInputStream(uri)!!.bufferedReader().use{it.readText()};scene.load(data);sync("Project opened")} .onFailure{status="Open failed: ${it.message}"}}
     val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri:Uri?->if(uri!=null)runCatching{context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(exportPayload)};status="Exported $exportFileName"}.onFailure{status="Export failed: ${it.message}"}}
     fun exportAs(name:String,payload:String){exportFileName=name;exportPayload=payload;exportLauncher.launch(name)}
@@ -126,6 +139,11 @@ class MainActivity:ComponentActivity(){
                         savedPayload=scene.serialize()
                         showFile=false
                         saveLauncher.launch("Untitled.zei3d")
+                    })                    DropdownMenuItem(text={Text("Save and Close Project",color=fg)}, onClick={
+                        savedPayload=scene.serialize()
+                        closeAfterSave=true
+                        showFile=false
+                        saveLauncher.launch("Zei3D_Project.zei3d")
                     })
                     Divider()
                     DropdownMenuItem(text={Text("Export Wavefront OBJ…",color=fg)},onClick={showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
@@ -161,6 +179,7 @@ class MainActivity:ComponentActivity(){
                     Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=17.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(5.dp));ZeiIcon("blueprint",tint=fg,size=17.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(5.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
+                    Spacer(Modifier.width(9.dp))
                     Column(Modifier.width(50.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
