@@ -227,7 +227,7 @@ class MainActivity:ComponentActivity(){
                     }
                     DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("settings",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Settings",color=fg)}},onClick={showFile=false;showSettingsDialog=true})
                     Divider(color=muted.copy(alpha=.25f))
-                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("arrow-left",tint=Color(0xFFFF8A80),size=17.dp);Spacer(Modifier.width(12.dp));Text("Quit",color=Color(0xFFFF8A80))}},onClick={showFile=false;(context as? Activity)?.finish()})
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("arrow-left",tint=BlenderOrange,size=17.dp);Spacer(Modifier.width(12.dp));Text("Quit",color=BlenderOrange)}},onClick={showFile=false;(context as? Activity)?.finish()})
                 }
             }
             Box {
