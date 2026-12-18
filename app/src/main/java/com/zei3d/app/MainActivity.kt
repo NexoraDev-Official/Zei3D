@@ -148,6 +148,20 @@ private fun WorkspaceScreen(
     var showModelingMenu by remember { mutableStateOf(false) }
     var showFileMenu by remember { mutableStateOf(false) }
     var showEditMenu by remember { mutableStateOf(false) }
+    var showViewMenu by remember { mutableStateOf(false) }
+    var showSelectMenu by remember { mutableStateOf(false) }
+    var showObjectMenu by remember { mutableStateOf(false) }
+    var viewport by remember { mutableStateOf<ZeiViewport?>(null) }
+    var tx by remember { mutableFloatStateOf(0f) }
+    var ty by remember { mutableFloatStateOf(0f) }
+    var tz by remember { mutableFloatStateOf(0f) }
+    var rx by remember { mutableFloatStateOf(0f) }
+    var ry by remember { mutableFloatStateOf(0f) }
+    var rz by remember { mutableFloatStateOf(0f) }
+    var sx by remember { mutableFloatStateOf(1f) }
+    var sy by remember { mutableFloatStateOf(1f) }
+    var sz by remember { mutableFloatStateOf(1f) }
+    fun applyTransform() { viewport?.setObjectTransform(tx, ty, tz, rx, ry, rz, sx, sy, sz) }
     val line = muted.copy(alpha = 0.25f)
     val tools = listOf("Select", "Move", "Rotate", "Scale")
     val modelingTools = listOf("Add Cube", "Add UV Sphere", "Add Cylinder", "Add Plane", "Extrude", "Inset", "Bevel", "Loop Cut", "Knife", "Boolean")
@@ -181,12 +195,43 @@ private fun WorkspaceScreen(
                 Row(Modifier.fillMaxWidth().height(29.dp).background(DarkPanel).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (editMode == "Object Mode") "◧  Object Mode  ▾" else "◧  Edit Mode  ▾", color = foreground, fontSize = 9.sp,
                         modifier = Modifier.clickable { editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode" }.padding(horizontal = 4.dp, vertical = 5.dp))
-                    listOf("View", "Select", "Add", "Object").forEach { Text(it, color = foreground, fontSize = 9.sp, modifier = Modifier.clickable { if (it == "Add") showModelingMenu = true }.padding(horizontal = 7.dp)) }
+                    listOf("View", "Select", "Add", "Object").forEach { item ->
+                        Box {
+                            Text(item, color = foreground, fontSize = 9.sp,
+                                modifier = Modifier.clickable {
+                                    when (item) {
+                                        "View" -> showViewMenu = true
+                                        "Select" -> showSelectMenu = true
+                                        "Add" -> showModelingMenu = true
+                                        "Object" -> showObjectMenu = true
+                                    }
+                                }.padding(horizontal = 7.dp, vertical = 5.dp))
+                            DropdownMenu(expanded = when(item) { "View" -> showViewMenu; "Select" -> showSelectMenu; "Object" -> showObjectMenu; else -> false },
+                                onDismissRequest = { showViewMenu = false; showSelectMenu = false; showObjectMenu = false }) {
+                                val entries = when(item) {
+                                    "View" -> listOf("Reset View", "Frame Selected", "Perspective")
+                                    "Select" -> listOf("Select All", "Deselect")
+                                    else -> listOf("Duplicate", "Delete", "Apply Transform")
+                                }
+                                entries.forEach { entry -> DropdownMenuItem(text = { Text(entry) }, onClick = {
+                                    if (entry == "Reset View") viewport?.resetView()
+                                    if (entry == "Delete") selectedObject = "None"
+                                    if (entry == "Duplicate") selectedObject = "$selectedObject Copy"
+                                    if (entry == "Apply Transform") { tx=0f; ty=0f; tz=0f; rx=0f; ry=0f; rz=0f; sx=1f; sy=1f; sz=1f; applyTransform() }
+                                    showViewMenu = false; showSelectMenu = false; showObjectMenu = false
+                                }) }
+                            }
+                        }
+                    }
                     Spacer(Modifier.weight(1f))
-                    Text("Global  ▾", color = muted, fontSize = 9.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Global  ▾", color = muted, fontSize = 8.sp, modifier = Modifier.clickable { showViewMenu = true }.padding(horizontal = 3.dp))
+                        Text("⊕", color = foreground, fontSize = 13.sp, modifier = Modifier.clickable { showModelingMenu = true }.padding(horizontal = 3.dp))
+                        Text("▦", color = foreground, fontSize = 13.sp, modifier = Modifier.clickable { viewport?.resetView() }.padding(horizontal = 3.dp))
+                    }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Column(Modifier.width(43.dp).fillMaxHeight().background(DarkPanel).padding(vertical = 4.dp),
+                    Column(Modifier.width(52.dp).fillMaxHeight().background(DarkPanel).padding(start = 4.dp, end = 3.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         tools.forEach { tool ->
                             val active = activeTool == tool
@@ -201,7 +246,7 @@ private fun WorkspaceScreen(
                         listOf("extrude", "grid", "plus").forEach { ZeiIcon(it, tint = foreground, size = 18.dp, modifier = Modifier.padding(vertical = 5.dp)) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        AndroidView(factory = { context -> ZeiViewport(context) }, modifier = Modifier.fillMaxSize(), update = {})
+                        AndroidView(factory = { context -> ZeiViewport(context).also { viewport = it } }, modifier = Modifier.fillMaxSize(), update = {})
                         Text("User Perspective\n(1) Collection | $selectedObject", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp,
                             modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
                         DropdownMenu(expanded = showModelingMenu, onDismissRequest = { showModelingMenu = false }) {
@@ -277,8 +322,8 @@ private fun WorkspaceScreen(
             }
         }
         Row(Modifier.fillMaxWidth().height(19.dp).background(DarkPanel).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Ready", color = muted, fontSize = 8.sp)
-            Spacer(Modifier.weight(1f)); Text("$projectName  ·  Zei3D 0.1.0", color = muted, fontSize = 8.sp)
+            Text("Ready  ·  Tap transform values to increase", color = muted, fontSize = 8.sp)
+            Spacer(Modifier.weight(1f)); Text("$projectName  ·  Zei3D 0.1.1", color = muted, fontSize = 8.sp)
         }
     }
 }
