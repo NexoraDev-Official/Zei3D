@@ -29,9 +29,9 @@ import androidx.compose.ui.platform.LocalContext
 import java.io.BufferedReader
 
 private val BlenderOrange=Color(0xFFF57900)
-private val DarkBg=Color(0xFF383838)
+private val DarkBg=Color(0xFF333333)
 private val DarkPanel=Color(0xFF292929)
-private val DarkPanelAlt=Color(0xFF3B3B3B)
+private val DarkPanelAlt=Color(0xFF3A3A3A)
 private val LightBg=Color(0xFFD6D6D6)
 private val LightPanel=Color(0xFFFFFFFF)
 private val LightPanelAlt=Color(0xFFE5E5E5)
@@ -80,7 +80,7 @@ class MainActivity:ComponentActivity(){
     var editMode by remember { mutableStateOf(false) }
     var workspace by remember { mutableStateOf("Layout") }
     var propertyTab by remember { mutableStateOf("Object") }
-    var viewport by remember { mutableStateOf<ZeiViewport?>(null) }
+    var viewport by remember { mutableStateOf<ZeiViewport?>(null)\n    var panMode by remember { mutableStateOf(false) } }
     var status by remember { mutableStateOf("Ready") }
     var showAdd by remember { mutableStateOf(false) }
     var showFile by remember { mutableStateOf(false) }
@@ -155,10 +155,21 @@ class MainActivity:ComponentActivity(){
                     Box(Modifier.weight(1f).fillMaxHeight()){
                         AndroidView(factory={ctx->ZeiViewport(ctx).also{view->viewport=view;view.setScene(objects,selectedId);view.setTool(activeTool);view.setInteractionCallbacks({id->scene.select(id);sync(if(id==null)"Selection cleared" else "Object selected")},{id,axis,amount,_unused->scene.updateObject(id){o->when(activeTool){"Move"->when(axis){"X"->o.location.x+=amount;"Y"->o.location.y+=amount;"Z"->o.location.z+=amount};"Rotate"->when(axis){"X"->o.rotation.x+=amount*90f;"Y"->o.rotation.y+=amount*90f;"Z"->o.rotation.z+=amount*90f};"Scale"->{val factor=(1f+amount).coerceIn(.05f,4f);when(axis){"X"->o.scale.x*=factor;"Y"->o.scale.y*=factor;"Z"->o.scale.z*=factor}}}};sync("Transform $activeTool · $axis")})}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
                         Text("User Perspective\\n(1) Collection | ${active?.name?: \"No Selection\"}",color=Color.White.copy(alpha=.88f),fontSize=10.sp,lineHeight=14.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp))
-                        Row(Modifier.align(Alignment.TopEnd).padding(10.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically){
-                            listOf("X" to Color(0xFFE05A57),"Y" to Color(0xFF8BC34A),"Z" to Color(0xFF4388E8)).forEach{(axis,tint)->
-                                Box(Modifier.size(27.dp).background(tint.copy(alpha=.22f),CircleShape).border(1.dp,tint,CircleShape).clickable{viewport?.orientToAxis(axis)},contentAlignment=Alignment.Center){Text(axis,color=tint,fontSize=11.sp,fontWeight=FontWeight.Bold)}
+                        Column(Modifier.align(Alignment.CenterEnd).padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
+                            Box(Modifier.size(34.dp).background(Color(0xFF292929).copy(alpha=.88f),CircleShape).border(1.dp,Color(0xFF555555),CircleShape),contentAlignment=Alignment.Center){
+                                Text("Z",color=Color(0xFF4388E8),fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.TopCenter).clickable{viewport?.orientToAxis("Z")}.padding(top=2.dp))
+                                Text("X",color=Color(0xFFE05A57),fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterStart).clickable{viewport?.orientToAxis("X")}.padding(start=2.dp))
+                                Text("Y",color=Color(0xFF8BC34A),fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterEnd).clickable{viewport?.orientToAxis("Y")}.padding(end=2.dp))
+                                Box(Modifier.size(9.dp).background(Color(0xFFE05A57),CircleShape).border(1.dp,Color.White,CircleShape))
                             }
+                            listOf("zoom-in","zoom-out","pan","camera","grid").forEach{action->
+                                Box(Modifier.size(31.dp).background(Color(0xFF292929).copy(alpha=.9f),RoundedCornerShape(5.dp)).border(1.dp,Color(0xFF505050),RoundedCornerShape(5.dp)).clickable{
+                                    when(action){"zoom-in"->viewport?.zoomStep(1);"zoom-out"->viewport?.zoomStep(-1);"pan"->{panMode=!panMode;viewport?.setPanMode(panMode)};"camera"->viewport?.frameSelected();"grid"->viewport?.toggleGrid()}
+                                },contentAlignment=Alignment.Center){
+                                    ZeiIcon(when(action){"zoom-in"->"plus";"zoom-out"->"search";"pan"->"move";"camera"->"camera";else->"grid"},tint=if(action=="pan"&&panMode)BlenderOrange else Color(0xFFD0D0D0),size=16.dp)
+                                }
+                            }
+                            Box(Modifier.size(31.dp).background(Color(0xFF292929).copy(alpha=.9f),RoundedCornerShape(5.dp)).border(1.dp,Color(0xFF505050),RoundedCornerShape(5.dp)).clickable{viewport?.resetView()},contentAlignment=Alignment.Center){Text("1",color=fg,fontSize=10.sp)}
                         }
                     }
                 }
