@@ -102,11 +102,13 @@ class ZeiScene {
     }
 
     @Synchronized fun undo(): Boolean {
+        transformTransaction = false
         if(undoStack.isEmpty()) return false
         redoStack.addLast(serialize())
         restore(undoStack.removeLast()); return true
     }
     @Synchronized fun redo(): Boolean {
+        transformTransaction = false
         if(redoStack.isEmpty()) return false
         undoStack.addLast(serialize())
         restore(redoStack.removeLast()); return true
@@ -114,7 +116,7 @@ class ZeiScene {
     @Synchronized fun serialize(): String = JSONObject().put("format","zei3d-scene").put("version",1)
         .put("activeId",activeId).put("objects",JSONArray().also { a -> objects.forEach { a.put(it.toJson()) } }).toString()
 
-    @Synchronized fun load(json: String) { restore(json); undoStack.clear(); redoStack.clear() }
+    @Synchronized fun load(json: String) { transformTransaction = false; restore(json); undoStack.clear(); redoStack.clear() }
 
     private fun checkpoint() {
         undoStack.addLast(serialize())
