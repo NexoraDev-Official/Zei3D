@@ -13,15 +13,15 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = SceneRenderer()
     private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f
     private var onSelect: ((String?) -> Unit)? = null
-    private var onTransform: ((String, Float, Float) -> Unit)? = null
-    fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, Float, Float) -> Unit) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform) }
+    private var onTransform: ((String, String, Float, Float) -> Unit)? = null
+    fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform) }
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
         renderMode=RENDERMODE_CONTINUOUSLY
         setOnTouchListener { _, e ->
             when(e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; downX=e.x; downY=e.y; true }
+                MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; downX=e.x; downY=e.y; sceneRenderer.beginGizmoDrag(e.x,e.y,width.toFloat(),height.toFloat()); true }
                 MotionEvent.ACTION_POINTER_DOWN -> { lastDistance=spacing(e); true }
                 MotionEvent.ACTION_MOVE -> {
                     if(e.pointerCount>=2) {
@@ -60,25 +60,42 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var activeTool="Select"
     private var grid=FloatArray(0)
     @Volatile private var selectCallback: ((String?) -> Unit)? = null
-    @Volatile private var transformCallback: ((String, Float, Float) -> Unit)? = null
-    fun setInteractionCallbacks(select:(String?)->Unit, transform:(String,Float,Float)->Unit){selectCallback=select;transformCallback=transform}
+    @Volatile private var transformCallback: ((String, String, Float, Float) -> Unit)? = null
+    @Volatile private var gizmoAxis: String? = null
+    fun setInteractionCallbacks(select:(String?)->Unit, transform:(String,String,Float,Float)->Unit){selectCallback=select;transformCallback=transform}
     fun isTransformTool()=activeTool in listOf("Move","Rotate","Scale")
+    fun beginGizmoDrag(x:Float,y:Float,w:Float,h:Float){
+        gizmoAxis=null
+        val obj=objects.firstOrNull{it.id==activeId}?:return
+        if(!isTransformTool())return
+        val origin=project(obj.location.x,obj.location.y,obj.location.z,w,h)?:return
+        val ends=listOf("X" to floatArrayOf(1.65f,0f,0f),"Y" to floatArrayOf(0f,1.65f,0f),"Z" to floatArrayOf(0f,0f,1.65f))
+        var nearest=Float.MAX_VALUE
+        for((axis,d) in ends){
+            val p=project(obj.location.x+d[0],obj.location.y+d[1],obj.location.z+d[2],w,h)?:continue
+            val dist=hypot(p.first-x,p.second-y)
+            if(dist<nearest){nearest=dist;gizmoAxis=axis}
+        }
+        if(nearest>46f)gizmoAxis=null
+    }
+    private fun project(x:Float,y:Float,z:Float,w:Float,h:Float):Pair<Float,Float>?{
+        val clip=FloatArray(4);Matrix.multiplyMV(clip,0,vp,0,floatArrayOf(x,y,z,1f),0)
+        if(clip[3]<=0f||w<=0f||h<=0f)return null
+        return Pair((clip[0]/clip[3]*.5f+.5f)*w,(.5f-clip[1]/clip[3]*.5f)*h)
+    }
     fun dragTransform(dx:Float,dy:Float){
-        val id=activeId ?: return
+        val id=activeId?:return
+        val axis=gizmoAxis?:return
         val amount=0.012f
-        transformCallback?.invoke(id,dx*amount,-dy*amount)
+        transformCallback?.invoke(id,axis,dx*amount,-dy*amount)
     }
     fun pick(x:Float,y:Float,w:Float,h:Float){
         if(w<=0f||h<=0f)return
         var best:String?=null;var bestD=Float.MAX_VALUE
         for(o in objects){
             if(!o.visible)continue
-            val p=floatArrayOf(o.location.x,o.location.y,o.location.z,1f);val clip=FloatArray(4)
-            Matrix.multiplyMV(clip,0,vp,0,p,0)
-            if(clip[3]<=0f)continue
-            val sx=(clip[0]/clip[3]*.5f+.5f)*w
-            val sy=(.5f-clip[1]/clip[3]*.5f)*h
-            val d=hypot(sx-x,sy-y)
+            val projected=project(o.location.x,o.location.y,o.location.z,w,h)?:continue
+            val d=hypot(projected.first-x,projected.second-y)
             if(d<bestD){bestD=d;best=o.id}
         }
         if(bestD<max(48f,min(w,h)*.18f))selectCallback?.invoke(best) else selectCallback?.invoke(null)
