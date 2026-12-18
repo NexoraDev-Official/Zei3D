@@ -83,7 +83,7 @@ class MainActivity:ComponentActivity(){
     var openError by remember { mutableStateOf<String?>(null) }
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.mipmap.ic_launcher),contentDescription="Zei3D icon",modifier=Modifier.size(54.dp));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.8",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
+        Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.mipmap.ic_launcher),contentDescription="Zei3D icon",modifier=Modifier.size(54.dp));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.9",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
         Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
         Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{openNew()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
         openError?.let { message -> Surface(color=Color(0xFF512D28),shape=RoundedCornerShape(6.dp),modifier=Modifier.fillMaxWidth()){Text(message,color=Color(0xFFFFC1B5),fontSize=11.sp,modifier=Modifier.padding(10.dp))} }
@@ -298,7 +298,7 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.8",color=muted,fontSize=8.sp)}
+        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.9",color=muted,fontSize=8.sp)}
     }
     if(showKnifeDialog){
         AlertDialog(
