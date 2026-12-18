@@ -1,5 +1,6 @@
 package com.zei3d.app
 
+import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -76,7 +77,7 @@ class MainActivity:ComponentActivity(){
     var dark by remember{mutableStateOf(true)};var workspace by remember{mutableStateOf(false)};var homeRefresh by remember{mutableIntStateOf(0)};var projectToLoad by remember{mutableStateOf<String?>(null)}
     MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=BlenderOrange,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=BlenderOrange,background=LightBg,surface=LightPanel)){
         Surface(Modifier.fillMaxSize(),color=if(dark)DarkBg else LightBg){
-            if(workspace)EditorScreen(dark,projectToLoad,{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,homeRefresh,{dark=!dark},{workspace=true;projectToLoad=null},{payload->projectToLoad=payload;workspace=true})
+            if(workspace)EditorScreen(dark,projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,homeRefresh,{dark=!dark},{workspace=true;projectToLoad=null},{payload->projectToLoad=payload;workspace=true})
         }
     }
 }
@@ -105,7 +106,7 @@ class MainActivity:ComponentActivity(){
     }
 }
 
-@Composable private fun EditorScreen(dark:Boolean,initialProject:String?,onBack:()->Unit){
+@Composable private fun EditorScreen(dark:Boolean,initialProject:String?,toggleTheme:()->Unit,onBack:()->Unit){
     val context=LocalContext.current
     val scene= remember(initialProject) { ZeiScene().also { loaded -> if(initialProject!=null) runCatching { loaded.load(initialProject) } } }
     var revision by remember { mutableIntStateOf(0) }
@@ -129,6 +130,13 @@ class MainActivity:ComponentActivity(){
     var projectName by remember(initialProject) { mutableStateOf("Untitled") }
     var showSaveCloseDialog by remember { mutableStateOf(false) }
     var showDiscardCloseDialog by remember { mutableStateOf(false) }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var showRecoverDialog by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
+    var showLanguageMenu by remember { mutableStateOf(false) }
+    var showThemeMenu by remember { mutableStateOf(false) }
+    var showExportFormats by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf("English") }
     var meshMode by remember { mutableStateOf(MeshElementMode.VERTEX) }
     var meshRevision by remember { mutableIntStateOf(0) }
     var editableMesh by remember(selectedId) { mutableStateOf(EditableMesh.cube()) }
@@ -177,36 +185,49 @@ class MainActivity:ComponentActivity(){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
-                DropdownMenu(expanded=showFile, onDismissRequest={showFile=false}, modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))) {
-                    DropdownMenuItem(text={Text("New",color=fg)}, onClick={
-                        scene.clear()
-                        scene.add(PrimitiveType.CUBE,"Cube",false)
-                        sync("New scene")
-                        showFile=false
-                    })
-                    DropdownMenuItem(text={Text("Import Project…",color=fg)}, onClick={
-                        showFile=false
-                        openLauncher.launch(arrayOf("application/json"))
-                    })
-                    DropdownMenuItem(text={Text("Export Project…",color=fg)}, onClick={
-                        savedPayload=scene.serialize()
-                        showFile=false
-                        saveLauncher.launch("Untitled.zei3d")
-                    })
-                    DropdownMenuItem(text={Text("Save and Close Project",color=fg)}, onClick={
-                        showSaveCloseDialog=true
-                        showFile=false
-                    })
-                    DropdownMenuItem(text={Text("Close Without Saving",color=fg)}, onClick={
-                        showDiscardCloseDialog=true
-                        showFile=false
-                    })
-                    Divider()
-                    DropdownMenuItem(text={Text("Export Wavefront OBJ…",color=fg)},onClick={showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
-                    DropdownMenuItem(text={Text("Export STL…",color=fg)},onClick={showFile=false;exportAs("Scene.stl",exportStl(scene.snapshot()))})
-                    DropdownMenuItem(text={Text("Export PLY…",color=fg)},onClick={showFile=false;exportAs("Scene.ply",exportPly(scene.snapshot()))})
-                    DropdownMenuItem(text={Text("Export to Roblox Model (.rbxmx)…",color=fg)},onClick={showFile=false;exportAs("Zei3D_Model.rbxmx",exportRobloxModel(scene.snapshot()))})
-
+                DropdownMenu(expanded=showFile, onDismissRequest={showFile=false}, modifier=Modifier.width(238.dp).background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))) {
+                    Text("PROJECT",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=14.dp,top=8.dp,bottom=3.dp))
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("New",color=fg)}},onClick={scene.clear();scene.add(PrimitiveType.CUBE,"Cube",false);sync("New project");showFile=false})
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Recover",color=fg)}},onClick={showRecoverDialog=true;showFile=false})
+                    Divider(color=muted.copy(alpha=.25f))
+                    Text("SAVE",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=14.dp,top=7.dp,bottom=3.dp))
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("save",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Save",color=fg)}},onClick={showSaveDialog=true;showFile=false})
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("save",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Save and close project",color=fg)}},onClick={showSaveCloseDialog=true;showFile=false})
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("arrow-left",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Close without saving",color=fg)}},onClick={showDiscardCloseDialog=true;showFile=false})
+                    Divider(color=muted.copy(alpha=.25f))
+                    Text("EXPORT",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=14.dp,top=7.dp,bottom=3.dp))
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("save",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Export as .obj",color=fg)}},onClick={showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
+                    Box {
+                        DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("layers",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Export as  ›",color=fg)}},onClick={showExportFormats=true})
+                        DropdownMenu(expanded=showExportFormats,onDismissRequest={showExportFormats=false},modifier=Modifier.background(Color(0xFF303030),RoundedCornerShape(6.dp))){
+                            DropdownMenuItem(text={Text("Wavefront OBJ (.obj)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("STL (.stl)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.stl",exportStl(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("PLY (.ply)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.ply",exportPly(scene.snapshot()))})
+                        }
+                    }
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("cube",tint=BlenderOrange,size=17.dp);Spacer(Modifier.width(12.dp));Text("Export to Roblox (.rbxmx)",color=fg)}},onClick={showFile=false;exportAs("Zei3D_Model.rbxmx",exportRobloxModel(scene.snapshot()))})
+                    Divider(color=muted.copy(alpha=.25f))
+                    Text("IMPORT",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=14.dp,top=7.dp,bottom=3.dp))
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Import project",color=fg)}},onClick={showFile=false;openLauncher.launch(arrayOf("application/json","application/octet-stream"))})
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("cube",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Import object",color=fg)}},onClick={showFile=false;status="Object import is not implemented yet"})
+                    Divider(color=muted.copy(alpha=.25f))
+                    Text("FEATURES",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=14.dp,top=7.dp,bottom=3.dp))
+                    Box {
+                        DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("settings",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Language  ›",color=fg)}},onClick={showLanguageMenu=true})
+                        DropdownMenu(expanded=showLanguageMenu,onDismissRequest={showLanguageMenu=false},modifier=Modifier.background(Color(0xFF303030),RoundedCornerShape(6.dp))){
+                            listOf("English","Bahasa Indonesia").forEach{lang->DropdownMenuItem(text={Text(lang,color=fg)},onClick={language=lang;showLanguageMenu=false;status="Language preference: $lang (translation not yet complete)"})}
+                        }
+                    }
+                    Box {
+                        DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Theme  ›",color=fg)}},onClick={showThemeMenu=true})
+                        DropdownMenu(expanded=showThemeMenu,onDismissRequest={showThemeMenu=false},modifier=Modifier.background(Color(0xFF303030),RoundedCornerShape(6.dp))){
+                            DropdownMenuItem(text={Text("Dark",color=fg)},onClick={showThemeMenu=false;if(!dark)toggleTheme()})
+                            DropdownMenuItem(text={Text("Light",color=fg)},onClick={showThemeMenu=false;if(dark)toggleTheme()})
+                        }
+                    }
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("settings",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Settings",color=fg)}},onClick={showFile=false;showSettingsDialog=true})
+                    Divider(color=muted.copy(alpha=.25f))
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("arrow-left",tint=Color(0xFFFF8A80),size=17.dp);Spacer(Modifier.width(12.dp));Text("Quit",color=Color(0xFFFF8A80))}},onClick={showFile=false;(context as? Activity)?.finish()})
                 }
             }
             Box {
@@ -386,6 +407,18 @@ class MainActivity:ComponentActivity(){
                 }
             }        }
         Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.11",color=muted,fontSize=8.sp)}
+    }
+    if(showSaveDialog){
+        AlertDialog(onDismissRequest={showSaveDialog=false},title={Text("Save Project")},text={Column{Text("Project name",fontSize=12.sp);TextField(value=projectName,onValueChange={projectName=it},singleLine=true,placeholder={Text("Untitled")})}},confirmButton={TextButton(onClick={
+            runCatching{val name=projectName.trim().ifBlank{"Untitled"}.replace(Regex("[^A-Za-z0-9 _-]"),"_");File(projectFolder(context),"$name.zei3d").writeText(scene.serialize());status="Saved $name";showSaveDialog=false}.onFailure{status="Save failed: ${it.message}"}
+        }){Text("Save",color=BlenderOrange)}},dismissButton={TextButton(onClick={showSaveDialog=false}){Text("Cancel")}})
+    }
+    if(showRecoverDialog){
+        val recoverable=listHomeProjects(context)
+        AlertDialog(onDismissRequest={showRecoverDialog=false},title={Text("Recover Project")},text={if(recoverable.isEmpty())Text("No saved project is available to recover.") else Column(Modifier.heightIn(max=260.dp).verticalScroll(rememberScrollState())){recoverable.forEach{p->TextButton(onClick={runCatching{scene.load(p.file.readText());projectName=p.name;sync("Recovered ${p.name}");showRecoverDialog=false}.onFailure{status="Recovery failed: ${it.message}"}}){Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=BlenderOrange,size=16.dp);Spacer(Modifier.width(8.dp));Text(p.name)}}}}},confirmButton={TextButton(onClick={showRecoverDialog=false}){Text("Close")}})
+    }
+    if(showSettingsDialog){
+        AlertDialog(onDismissRequest={showSettingsDialog=false},title={Text("Settings")},text={Text("Editor settings will be added here. Theme can be changed from File → Features → Theme.")},confirmButton={TextButton(onClick={showSettingsDialog=false}){Text("OK",color=BlenderOrange)}})
     }
     if(showDiscardCloseDialog){
         AlertDialog(
