@@ -54,6 +54,7 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
                     lastDistance=0f; true
                 }
                 MotionEvent.ACTION_POINTER_UP -> { if(transformGesture) onTransformEnd?.invoke(); transformGesture=false; lastDistance=0f; true }
+                MotionEvent.ACTION_CANCEL -> { if(transformGesture) onTransformEnd?.invoke(); transformGesture=false; lastDistance=0f; true }
                 else -> true
             }
         }
