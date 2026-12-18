@@ -89,8 +89,39 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
         Row(Modifier.fillMaxWidth().height(29.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
-            Box{Text("File ▾",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showFile=true}.padding(8.dp));DropdownMenu(showFile,{showFile=false}){DropdownMenuItem(text={Text("New")},onClick={scene.clear();scene.add(PrimitiveType.CUBE,"Cube",false);sync("New scene")});DropdownMenuItem(text={Text("Open…")},onClick={openLauncher.launch(arrayOf("application/json"))});DropdownMenuItem(text={Text("Save As…")},onClick={savedPayload=scene.serialize();saveLauncher.launch("Untitled.zei3d")})}}
-            Box{Text("Edit ▾",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showEdit=true}.padding(8.dp));DropdownMenu(showEdit,{showEdit=false}){DropdownMenuItem(text={Text("Undo")},onClick={if(scene.undo())sync("Undo")else status="Nothing to undo"});DropdownMenuItem(text={Text("Redo")},onClick={if(scene.redo())sync("Redo")else status="Nothing to redo"})}}
+            Box {
+                Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
+                DropdownMenu(expanded=showFile, onDismissRequest={showFile=false}) {
+                    DropdownMenuItem(text={Text("New")}, onClick={
+                        scene.clear()
+                        scene.add(PrimitiveType.CUBE,"Cube",false)
+                        sync("New scene")
+                        showFile=false
+                    })
+                    DropdownMenuItem(text={Text("Open…")}, onClick={
+                        showFile=false
+                        openLauncher.launch(arrayOf("application/json"))
+                    })
+                    DropdownMenuItem(text={Text("Save As…")}, onClick={
+                        savedPayload=scene.serialize()
+                        showFile=false
+                        saveLauncher.launch("Untitled.zei3d")
+                    })
+                }
+            }
+            Box {
+                Text("Edit ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showEdit=true }.padding(8.dp))
+                DropdownMenu(expanded=showEdit, onDismissRequest={showEdit=false}) {
+                    DropdownMenuItem(text={Text("Undo")}, onClick={
+                        if (scene.undo()) sync("Undo") else status="Nothing to undo"
+                        showEdit=false
+                    })
+                    DropdownMenuItem(text={Text("Redo")}, onClick={
+                        if (scene.redo()) sync("Redo") else status="Nothing to redo"
+                        showEdit=false
+                    })
+                }
+            }
             Text("Render",color=muted,fontSize=9.sp,modifier=Modifier.padding(6.dp));Spacer(Modifier.weight(1f))
             listOf("Layout","Modeling","Sculpting","UV Editing").forEach{w->Text(w,color=if(workspace==w)fg else muted,fontSize=8.sp,modifier=Modifier.clickable{workspace=w}.background(if(workspace==w)alt else Color.Transparent).padding(horizontal=6.dp,vertical=7.dp))}
         }
