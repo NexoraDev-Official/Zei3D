@@ -201,7 +201,7 @@ private fun WorkspaceScreen(
                         listOf("extrude", "grid", "plus").forEach { ZeiIcon(it, tint = foreground, size = 18.dp, modifier = Modifier.padding(vertical = 5.dp)) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        AndroidView(Modifier.fillMaxSize(), factory = { context -> ZeiViewport(context) }, update = {})
+                        AndroidView(factory = { context -> ZeiViewport(context) }, modifier = Modifier.fillMaxSize(), update = {})
                         Text("User Perspective\n(1) Collection | $selectedObject", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp,
                             modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
                         DropdownMenu(expanded = showModelingMenu, onDismissRequest = { showModelingMenu = false }) {
