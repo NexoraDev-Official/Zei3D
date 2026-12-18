@@ -90,9 +90,9 @@ class MainActivity:ComponentActivity(){
     }
 }
 
-@Composable private fun EditorScreen(dark:Boolean,onBack:()->Unit){
+@Composable private fun EditorScreen(dark:Boolean,initialProject:String?,onBack:()->Unit){
     val context=LocalContext.current
-    val scene= remember { ZeiScene() }
+    val scene= remember(initialProject) { ZeiScene().also { loaded -> if(initialProject!=null) runCatching { loaded.load(initialProject) } } }
     var revision by remember { mutableIntStateOf(0) }
     var selectedId by remember { mutableStateOf(scene.activeId) }
     var activeTool by remember { mutableStateOf("Select") }
@@ -109,6 +109,8 @@ class MainActivity:ComponentActivity(){
     var savedPayload by remember { mutableStateOf("") }
     var exportPayload by remember { mutableStateOf("") }
     var exportFileName by remember { mutableStateOf("Scene.obj") }
+    var projectName by remember(initialProject) { mutableStateOf("Untitled") }
+    var showSaveCloseDialog by remember { mutableStateOf(false) }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
     val fg=if(dark)Color(0xFFEAF3F4) else Color(0xFF20313A)
@@ -118,16 +120,11 @@ class MainActivity:ComponentActivity(){
     fun sync(message:String="Ready"){selectedId=scene.activeId;revision++;status=message}
     fun add(type:PrimitiveType){val name=when(type){PrimitiveType.CUBE->"Cube";PrimitiveType.PLANE->"Plane";PrimitiveType.UV_SPHERE->"Sphere";PrimitiveType.CYLINDER->"Cylinder"};scene.add(type,name);sync("$name added")}
     fun transform(group:Int,axis:Int,value:Float){scene.updateActive{o->when(group){0->when(axis){0->o.location.x=value;1->o.location.y=value;else->o.location.z=value};1->when(axis){0->o.rotation.x=value;1->o.rotation.y=value;else->o.rotation.z=value};else->when(axis){0->o.scale.x=value.coerceAtLeast(.01f);1->o.scale.y=value.coerceAtLeast(.01f);else->o.scale.z=value.coerceAtLeast(.01f)}}};sync("Transform updated")}
-    var closeAfterSave by remember { mutableStateOf(false) }
-    val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->
-        if(uri!=null)runCatching{
-            val output=context.contentResolver.openOutputStream(uri) ?: error("Cannot open destination")
-            output.bufferedWriter().use{it.write(savedPayload)}
-            status="Project saved"
-            if(closeAfterSave){closeAfterSave=false;onBack()}
-        }.onFailure{closeAfterSave=false;status="Save failed: ${it.message}"}
-        else {closeAfterSave=false;status="Save cancelled"}
-    }
+    val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->if(uri!=null)runCatching{
+        val output=context.contentResolver.openOutputStream(uri) ?: error("Cannot open destination")
+        output.bufferedWriter().use{it.write(savedPayload)}
+        status="Project exported"
+    }.onFailure{status="Export failed: ${it.message}"} else status="Export cancelled"}
     val openLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null)runCatching{val data=context.contentResolver.openInputStream(uri)!!.bufferedReader().use{it.readText()};scene.load(data);sync("Project opened")} .onFailure{status="Open failed: ${it.message}"}}
     val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri:Uri?->if(uri!=null)runCatching{context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(exportPayload)};status="Exported $exportFileName"}.onFailure{status="Export failed: ${it.message}"}}
     fun exportAs(name:String,payload:String){exportFileName=name;exportPayload=payload;exportLauncher.launch(name)}
@@ -153,11 +150,10 @@ class MainActivity:ComponentActivity(){
                         savedPayload=scene.serialize()
                         showFile=false
                         saveLauncher.launch("Untitled.zei3d")
-                    })                    DropdownMenuItem(text={Text("Save and Close Project",color=fg)}, onClick={
-                        savedPayload=scene.serialize()
-                        closeAfterSave=true
+                    })
+                    DropdownMenuItem(text={Text("Save and Close Project",color=fg)}, onClick={
+                        showSaveCloseDialog=true
                         showFile=false
-                        saveLauncher.launch("Zei3D_Project.zei3d")
                     })
                     Divider()
                     DropdownMenuItem(text={Text("Export Wavefront OBJ…",color=fg)},onClick={showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
@@ -284,4 +280,23 @@ class MainActivity:ComponentActivity(){
         }
         Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.6",color=muted,fontSize=8.sp)}
     }
+    if(showSaveCloseDialog){
+        AlertDialog(
+            onDismissRequest={showSaveCloseDialog=false},
+            title={Text("Save and Close Project")},
+            text={Column { Text("Project name",fontSize=12.sp); TextField(value=projectName,onValueChange={projectName=it},singleLine=true,placeholder={Text("Untitled")}) }},
+            confirmButton={TextButton(onClick={
+                runCatching {
+                    val name=projectName.trim().ifBlank{"Untitled"}.replace(Regex("[^A-Za-z0-9 _-]"),"_")
+                    val file=File(projectFolder(context),"$name.zei3d")
+                    file.writeText(scene.serialize())
+                    status="Saved $name"
+                    showSaveCloseDialog=false
+                    onBack()
+                }.onFailure { status="Save failed: ${it.message}" }
+            }){Text("Save & Close",color=BlenderOrange)}},
+            dismissButton={TextButton(onClick={showSaveCloseDialog=false}){Text("Cancel")}}
+        )
+    }
+
 }
