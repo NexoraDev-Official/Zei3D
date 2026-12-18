@@ -48,6 +48,7 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     fun setTool(tool:String) { queueEvent{sceneRenderer.setTool(tool)} }
     fun resetView(){queueEvent{sceneRenderer.resetView()}}
     fun frameSelected(){queueEvent{sceneRenderer.frameSelected()}}
+    fun orientToAxis(axis:String){queueEvent{sceneRenderer.orientToAxis(axis)}}
 }
 
 private data class MeshData(val vertices:FloatArray,val indices:ShortArray)
@@ -204,6 +205,15 @@ private class SceneRenderer:GLSurfaceView.Renderer {
                 drawLines(floatArrayOf(length,0f,0f,length-.18f,.1f,0f,length,0f,0f,length-.18f,-.1f,0f),1f,.18f,.16f,1f)
                 drawLines(floatArrayOf(0f,length,0f,.1f,length-.18f,0f,0f,length,0f,-.1f,length-.18f,0f),.28f,.9f,.28f,1f)
                 drawLines(floatArrayOf(0f,0f,length,.1f,0f,length-.18f,0f,0f,length,-.1f,0f,length-.18f),.2f,.48f,1f,1f)
+            } else {
+                fun boxAt(x:Float,y:Float,z:Float,r:Float):FloatArray {
+                    val a=floatArrayOf(x-r,y-r,z-r,x+r,y-r,z-r,x+r,y+r,z-r,x-r,y+r,z-r,x-r,y-r,z+r,x+r,y-r,z+r,x+r,y+r,z+r,x-r,y+r,z+r)
+                    val edges=intArrayOf(0,1,1,2,2,3,3,0,4,5,5,6,6,7,7,4,0,4,1,5,2,6,3,7)
+                    val out=FloatArray(edges.size*3);for(i in edges.indices){out[i*3]=a[edges[i]*3];out[i*3+1]=a[edges[i]*3+1];out[i*3+2]=a[edges[i]*3+2]};return out
+                }
+                drawLines(boxAt(length,0f,0f,.11f),1f,.18f,.16f,1f)
+                drawLines(boxAt(0f,length,0f,.11f),.28f,.9f,.28f,1f)
+                drawLines(boxAt(0f,0f,length,.11f),.2f,.48f,1f,1f)
             }
         } else {
             val ring=ArrayList<Float>()
@@ -217,6 +227,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         GLES20.glLineWidth(1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST)
     }
     fun resetView(){yaw=35f;pitch=24f;distance=7f}
+    fun orientToAxis(axis:String){when(axis){"X"->{yaw=0f;pitch=0f};"Y"->{yaw=90f;pitch=89f};"Z"->{yaw=90f;pitch=0f}}}
     fun frameSelected(){val o=objects.firstOrNull{it.id==activeId}?:return;distance=7f+max(o.scale.x,max(o.scale.y,o.scale.z))*2.5f}
     fun orbitBy(dx:Float,dy:Float){yaw=(yaw+dx)%360f;pitch=(pitch+dy).coerceIn(-85f,85f)}
     fun zoomBy(v:Float){distance=(distance+v).coerceIn(2f,120f)}
