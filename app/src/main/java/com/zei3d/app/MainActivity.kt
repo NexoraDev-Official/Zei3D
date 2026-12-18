@@ -89,6 +89,8 @@ class MainActivity:ComponentActivity(){
     var showEdit by remember { mutableStateOf(false) }
     var showObject by remember { mutableStateOf(false) }
     var savedPayload by remember { mutableStateOf("") }
+    var exportPayload by remember { mutableStateOf("") }
+    var exportFileName by remember { mutableStateOf("Scene.obj") }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
     val fg=if(dark)Color(0xFFEAF3F4) else Color(0xFF20313A)
@@ -100,6 +102,8 @@ class MainActivity:ComponentActivity(){
     fun transform(group:Int,axis:Int,value:Float){scene.updateActive{o->when(group){0->when(axis){0->o.location.x=value;1->o.location.y=value;else->o.location.z=value};1->when(axis){0->o.rotation.x=value;1->o.rotation.y=value;else->o.rotation.z=value};else->when(axis){0->o.scale.x=value.coerceAtLeast(.01f);1->o.scale.y=value.coerceAtLeast(.01f);else->o.scale.z=value.coerceAtLeast(.01f)}}};sync("Transform updated")}
     val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->if(uri!=null)runCatching{context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(savedPayload)};status="Project saved"} .onFailure{status="Save failed: ${it.message}" }}
     val openLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null)runCatching{val data=context.contentResolver.openInputStream(uri)!!.bufferedReader().use{it.readText()};scene.load(data);sync("Project opened")} .onFailure{status="Open failed: ${it.message}"}}
+    val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")){uri:Uri?->if(uri!=null)runCatching{context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(exportPayload)};status="Exported $exportFileName"}.onFailure{status="Export failed: ${it.message}"}}
+    fun exportAs(name:String,payload:String){exportFileName=name;exportPayload=payload;exportLauncher.launch(name)}
     LaunchedEffect(revision,selectedId,viewport){viewport?.setScene(objects,selectedId)}
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
@@ -123,6 +127,12 @@ class MainActivity:ComponentActivity(){
                         showFile=false
                         saveLauncher.launch("Untitled.zei3d")
                     })
+                    Divider()
+                    DropdownMenuItem(text={Text("Export Wavefront OBJ…",color=fg)},onClick={showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
+                    DropdownMenuItem(text={Text("Export STL…",color=fg)},onClick={showFile=false;exportAs("Scene.stl",exportStl(scene.snapshot()))})
+                    DropdownMenuItem(text={Text("Export PLY…",color=fg)},onClick={showFile=false;exportAs("Scene.ply",exportPly(scene.snapshot()))})
+                    DropdownMenuItem(text={Text("Export to Roblox Model (.rbxmx)…",color=fg)},onClick={showFile=false;exportAs("Zei3D_Model.rbxmx",exportRobloxModel(scene.snapshot()))})
+
                 }
             }
             Box {
