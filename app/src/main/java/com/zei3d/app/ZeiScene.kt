@@ -44,6 +44,7 @@ class ZeiScene {
     private val objects = mutableListOf<SceneObject>()
     private val undoStack = ArrayDeque<String>()
     private val redoStack = ArrayDeque<String>()
+    private var transformTransaction = false
     var activeId: String? = null
         private set
 
@@ -101,6 +102,38 @@ class ZeiScene {
         checkpoint(); transform(target); return true
     }
 
+    @Synchronized fun beginTransform() {
+        if (transformTransaction) return
+        checkpoint()
+        transformTransaction = true
+    }
+    @Synchronized fun endTransform() { transformTransaction = false }
+    @Synchronized fun updateObjectTransient(id: String, transform: (SceneObject)->Unit): Boolean {
+        val target = objects.firstOrNull { it.id == id } ?: return false
+        transform(target)
+        return true
+    }
+    @Synchronized fun knifeSplitActive(axis: String): Boolean {
+        val source = objects.firstOrNull { it.id == activeId } ?: return false
+        if (source.type == PrimitiveType.PLANE) return false
+        if (axis !in listOf("X", "Y", "Z")) return false
+        checkpoint()
+        val first = source.deepCopy()
+        val second = source.deepCopy(newId = true)
+        when (axis) {
+            "X" -> { first.scale.x *= .5f; second.scale.x *= .5f; first.location.x -= .5f; second.location.x += .5f }
+            "Y" -> { first.scale.y *= .5f; second.scale.y *= .5f; first.location.y -= .5f; second.location.y += .5f }
+            "Z" -> { first.scale.z *= .5f; second.scale.z *= .5f; first.location.z -= .5f; second.location.z += .5f }
+        }
+        first.name = source.name + " Cut A"
+        second.name = source.name + " Cut B"
+        val index = objects.indexOfFirst { it.id == source.id }
+        objects[index] = first
+        objects.add(index + 1, second)
+        activeId = second.id
+        return true
+    }
+
     @Synchronized fun undo(): Boolean {
         transformTransaction = false
         if(undoStack.isEmpty()) return false
@@ -119,6 +152,7 @@ class ZeiScene {
     @Synchronized fun load(json: String) { transformTransaction = false; restore(json); undoStack.clear(); redoStack.clear() }
 
     private fun checkpoint() {
+        if (transformTransaction) return
         undoStack.addLast(serialize())
         if(undoStack.size>60) undoStack.removeFirst()
         redoStack.clear()
