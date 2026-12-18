@@ -148,17 +148,22 @@ private fun WorkspaceScreen(
 ) {
     var activeTool by remember { mutableStateOf("Select") }
     var editMode by remember { mutableStateOf("Object Mode") }
-    val viewport = if (darkMode) Color(0xFF383838) else Color(0xFFBDBDBD)
+    var selectedObject by remember { mutableStateOf("Cube") }
+    var selectedModelTool by remember { mutableStateOf("Modeling") }
+    var propertiesExpanded by remember { mutableStateOf(false) }
+    var explorerExpanded by remember { mutableStateOf(false) }
+    var modelingExpanded by remember { mutableStateOf(false) }
     val line = muted.copy(alpha = 0.28f)
+    val tools = listOf("Select", "Move", "Rotate", "Scale")
+    val modelingTools = listOf("Add Cube", "Add UV Sphere", "Add Cylinder", "Extrude", "Inset", "Bevel", "Loop Cut", "Knife", "Boolean")
 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 7.dp, vertical = 5.dp)
             .background(panel, RoundedCornerShape(5.dp)).padding(4.dp)
     ) {
-        // Header: icon and project identity, like the supplied Zei3D sketch.
         Row(
-            Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 9.dp),
+            Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ZeiIcon("arrow-left", tint = foreground,
@@ -170,104 +175,103 @@ private fun WorkspaceScreen(
             Text("0.1.0", color = muted, fontSize = 9.sp)
         }
         Divider(color = line, thickness = 1.dp)
+
+        // Blender-like editor header: Properties and Outliner are collapsible menus.
         Row(
-            Modifier.fillMaxWidth().height(29.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().height(35.dp).padding(horizontal = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            listOf("File", "Edit", "Add", "View", "Mode", "Export").forEach { item ->
-                Text(item, color = foreground, fontSize = 10.sp,
-                    modifier = Modifier.clickable {
-                        if (item == "Mode") editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode"
-                    }.padding(horizontal = 7.dp, vertical = 5.dp))
+            Box {
+                Text("Properties  ▾", color = if (propertiesExpanded) BlenderOrange else foreground,
+                    fontSize = 10.sp, modifier = Modifier.clickable { propertiesExpanded = true }.padding(7.dp))
+                DropdownMenu(expanded = propertiesExpanded, onDismissRequest = { propertiesExpanded = false }) {
+                    listOf("Object Properties", "Transform", "Modifiers", "Material", "Mesh Data", "World").forEach { item ->
+                        DropdownMenuItem(text = { Text(item) }, onClick = {
+                            selectedModelTool = item
+                            propertiesExpanded = false
+                        })
+                    }
+                }
             }
+            Box {
+                Text("Explorer  ▾", color = if (explorerExpanded) BlenderOrange else foreground,
+                    fontSize = 10.sp, modifier = Modifier.clickable { explorerExpanded = true }.padding(7.dp))
+                DropdownMenu(expanded = explorerExpanded, onDismissRequest = { explorerExpanded = false }) {
+                    listOf("Cube", "Camera", "Light").forEach { item ->
+                        DropdownMenuItem(text = { Text(item) }, onClick = {
+                            selectedObject = item
+                            explorerExpanded = false
+                        })
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text(editMode, color = BlenderOrange, fontSize = 9.sp,
+                modifier = Modifier.clickable { editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode" }.padding(7.dp))
         }
         Divider(color = line, thickness = 1.dp)
 
         Row(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
-            // Left zone: transform tools above, properties below.
-            Column(Modifier.width(146.dp).fillMaxHeight().background(panel)) {
-                Column(
-                    Modifier.fillMaxWidth().weight(0.36f).padding(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf("Select", "Move", "Scale", "Rotate").forEach { tool ->
-                        val selected = activeTool == tool
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .background(if (selected) BlenderOrange.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(4.dp))
-                                .clickable { activeTool = tool }.padding(horizontal = 7.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ZeiIcon(when (tool) { "Select" -> "cursor"; "Move" -> "move"; "Scale" -> "scale"; else -> "rotate" },
-                                tint = if (selected) BlenderOrange else foreground, size = 17.dp)
-                            Text("  $tool", color = if (selected) BlenderOrange else foreground, fontSize = 9.sp)
-                        }
+            // Transform toolbar follows Blender's vertical tool rail.
+            Column(
+                Modifier.width(42.dp).fillMaxHeight().background(panel),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                tools.forEach { tool ->
+                    val selected = activeTool == tool
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(if (selected) BlenderOrange.copy(alpha = 0.20f) else Color.Transparent, RoundedCornerShape(4.dp))
+                            .clickable { activeTool = tool }.padding(vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        ZeiIcon(when (tool) { "Select" -> "cursor"; "Move" -> "move"; "Scale" -> "scale"; else -> "rotate" },
+                            tint = if (selected) BlenderOrange else foreground, size = 19.dp)
+                        Text(tool, color = if (selected) BlenderOrange else muted, fontSize = 7.sp)
                     }
-                }
-                Divider(color = line, thickness = 1.dp)
-                Column(
-                    Modifier.fillMaxWidth().weight(0.64f).verticalScroll(rememberScrollState()).padding(7.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text("PROPERTIES", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Text("Transform", color = foreground, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    listOf("Location", "Rotation", "Scale", "Dimensions").forEach { label ->
-                        Column(Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.42f), RoundedCornerShape(3.dp)).padding(6.dp)) {
-                            Text(label, color = muted, fontSize = 9.sp)
-                            Text("X  0.00     Y  0.00     Z  0.00", color = foreground, fontSize = 8.sp)
-                        }
-                    }
-                    Text("Object", color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Mesh data", color = muted, fontSize = 9.sp)
-                    Text(nativeMeshStatus, color = BlenderOrange, fontSize = 8.sp)
                 }
             }
 
-            // Center zone: large viewport, feature strip, and modeling tools at bottom.
             Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 5.dp)) {
-                androidx.compose.ui.viewinterop.AndroidView(
-                    modifier = Modifier.weight(0.78f).fillMaxWidth(),
+                AndroidView(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     factory = { context -> ZeiViewport(context) },
                     update = { }
                 )
                 Spacer(Modifier.height(5.dp))
-                Column(
-                    Modifier.weight(0.22f).fillMaxWidth()
-                        .background(panel, RoundedCornerShape(4.dp)).padding(7.dp)
-                ) {
-                    Text("MODELING TOOLS", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(5.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        listOf("Mesh", "Extrude", "Inset", "Bevel", "Loop Cut", "Knife", "Boolean").forEach { tool ->
-                            Box(Modifier.weight(1f).background(panelAlt.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(vertical = 7.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text(tool, color = foreground, fontSize = 8.sp)
-                            }
+                // Modeling shelf is a real dropdown; current selection is reflected in the shelf label.
+                Box(Modifier.fillMaxWidth().background(panel, RoundedCornerShape(4.dp))) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { modelingExpanded = true }.padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ZeiIcon("grid", tint = BlenderOrange, size = 15.dp)
+                        Text("  $selectedModelTool", color = foreground, fontSize = 10.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("Modeling Tools  ▾", color = muted, fontSize = 9.sp)
+                    }
+                    DropdownMenu(expanded = modelingExpanded, onDismissRequest = { modelingExpanded = false }) {
+                        modelingTools.forEach { item ->
+                            DropdownMenuItem(text = { Text(item) }, onClick = {
+                                selectedModelTool = item
+                                modelingExpanded = false
+                                if (item.startsWith("Add ")) selectedObject = item.removePrefix("Add ")
+                            })
                         }
                     }
                 }
             }
-
-            // Right zone is dedicated to the scene explorer/outliner.
-            Column(
-                Modifier.width(150.dp).fillMaxHeight().background(panel).padding(7.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text("EXPLORER / OUTLINER", color = muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Divider(color = line)
-                listOf("▾ Scene", "   ▾ Collection", "      ◻ Cube", "      ◉ Camera", "      ☼ Light").forEach { entry ->
-                    Text(entry, color = foreground, fontSize = 9.sp,
-                        modifier = Modifier.fillMaxWidth().background(panelAlt.copy(alpha = 0.35f), RoundedCornerShape(3.dp)).padding(6.dp))
-                }
-            }
         }
+
         Row(
-            Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 8.dp),
+            Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Ready", color = muted, fontSize = 8.sp)
+            Text("Selected: $selectedObject  ·  Tool: $activeTool", color = muted, fontSize = 8.sp)
             Spacer(Modifier.weight(1f))
-            Text("Zei3D  ·  $editMode", color = muted, fontSize = 8.sp)
+            Text(nativeMeshStatus, color = muted, fontSize = 8.sp, maxLines = 1)
         }
     }
 }
