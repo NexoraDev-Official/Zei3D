@@ -376,16 +376,75 @@ class MainActivity:ComponentActivity(){
                         Row(Modifier.weight(1f)){
                             Column(Modifier.width(29.dp).fillMaxHeight().zeiPanel(),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().clickable{propertyTab=tab}.padding(vertical=7.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"settings";"Render"->"camera";"Output"->"save";"World"->"sun";"Object"->"cube";"Modifier"->"layers";else->"blueprint"},tint=if(propertyTab==tab)BlenderOrange else muted,size=16.dp)}}}
                             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(6.dp)){
-                                Text(active?.name?:"No object selected",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
-                                if(active!=null&&propertyTab=="Object"){
-                                    listOf("Location","Rotation","Scale").forEachIndexed{g,label->
-                                        Text(label,color=fg,fontSize=9.sp,fontWeight=FontWeight.Medium,modifier=Modifier.padding(top=8.dp,bottom=3.dp))
-                                        val vals=when(g){0->listOf(active.location.x,active.location.y,active.location.z);1->listOf(active.rotation.x,active.rotation.y,active.rotation.z);else->listOf(active.scale.x,active.scale.y,active.scale.z)}
-                                        listOf("X","Y","Z").forEachIndexed{a,axis->
-                                            Row(Modifier.fillMaxWidth().padding(vertical=2.dp),verticalAlignment=Alignment.CenterVertically){Text(axis,color=muted,fontSize=8.sp,modifier=Modifier.width(14.dp));Text("%.2f".format(vals[a]),color=fg,fontSize=8.sp,modifier=Modifier.weight(1f).background(alt,RoundedCornerShape(2.dp)).padding(5.dp));Text("−",color=fg,modifier=Modifier.clickable{transform(g,a,vals[a]-(if(g==2).1f else 1f))}.padding(horizontal=5.dp));Text("+",color=BlenderOrange,modifier=Modifier.clickable{transform(g,a,vals[a]+(if(g==2).1f else 1f))}.padding(horizontal=5.dp))}
+                                Text(when(propertyTab){"Tool"->"Active Tool";"Render"->"Viewport";"Output"->"Output Settings";"World"->"World";"Modifier"->"Modifier Stack";"Data"->"Object Data";else->active?.name?:"No object selected"},color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                                when(propertyTab){
+                                    "Tool" -> {
+                                        listOf("Select","Move","Rotate","Scale").forEach{tool->
+                                            Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(if(activeTool==tool)BlenderOrange.copy(alpha=.18f) else alt,RoundedCornerShape(3.dp)).clickable{activeTool=tool;status="$tool tool selected"}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
+                                                Text(tool,color=if(activeTool==tool)BlenderOrange else fg,fontSize=9.sp)
+                                                Spacer(Modifier.weight(1f))
+                                                if(activeTool==tool)Text("ACTIVE",color=BlenderOrange,fontSize=7.sp)
+                                            }
+                                        }
+                                        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=7.dp)){
+                                            Text("Edit Mode",color=fg,fontSize=9.sp,modifier=Modifier.weight(1f))
+                                            Switch(checked=editMode,onCheckedChange={editMode=it;status=if(it)"Edit Mode enabled" else "Object Mode enabled"})
                                         }
                                     }
-                                }else Text(if(propertyTab=="Modifier")"Modifier stack · not implemented yet" else "$propertyTab settings are not implemented yet",color=muted,fontSize=8.sp)
+                                    "Render" -> {
+                                        Text("Viewport display",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
+                                        Button(onClick={viewport?.toggleGrid();status="Grid visibility toggled"},modifier=Modifier.fillMaxWidth().padding(top=5.dp),contentPadding=PaddingValues(6.dp)){Text("Toggle Grid",fontSize=9.sp)}
+                                        Button(onClick={viewport?.frameSelected();status="Framed selected object"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Frame Selected",fontSize=9.sp)}
+                                        Text("Preview renderer: OpenGL ES 2.0. Final image rendering is not implemented.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=6.dp))
+                                    }
+                                    "Output" -> {
+                                        var outputWidth by remember { mutableStateOf("1920") }
+                                        var outputHeight by remember { mutableStateOf("1080") }
+                                        Text("Resolution (preferences)",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
+                                        OutlinedTextField(value=outputWidth,onValueChange={outputWidth=it.filter{ch->ch.isDigit()}.take(5)},label={Text("Width")},singleLine=true,modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
+                                        OutlinedTextField(value=outputHeight,onValueChange={outputHeight=it.filter{ch->ch.isDigit()}.take(5)},label={Text("Height")},singleLine=true,modifier=Modifier.fillMaxWidth().padding(top=4.dp),textStyle=MaterialTheme.typography.bodySmall)
+                                        Text("Configured: ${outputWidth.ifBlank{"0"}} × ${outputHeight.ifBlank{"0"}} px",color=fg,fontSize=8.sp,modifier=Modifier.padding(top=5.dp))
+                                        Text("These values currently configure the output panel only; no render/export pipeline consumes them yet.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=4.dp))
+                                    }
+                                    "World" -> {
+                                        Text("Viewport environment",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
+                                        Button(onClick={viewport?.resetView();status="Viewport reset"},modifier=Modifier.fillMaxWidth().padding(top=5.dp),contentPadding=PaddingValues(6.dp)){Text("Reset View",fontSize=9.sp)}
+                                        Button(onClick={viewport?.orientToAxis("TOP");status="Top view"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Top View",fontSize=9.sp)}
+                                        Button(onClick={viewport?.orientToAxis("FRONT");status="Front view"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Front View",fontSize=9.sp)}
+                                        Text("World lighting and background color are not exposed by the current renderer.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=5.dp))
+                                    }
+                                    "Object" -> {
+                                        if(active==null) Text("Select an object in the Outliner or viewport.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
+                                        else {
+                                            listOf("Location","Rotation","Scale").forEachIndexed{g,label->
+                                                Text(label,color=fg,fontSize=9.sp,fontWeight=FontWeight.Medium,modifier=Modifier.padding(top=8.dp,bottom=3.dp))
+                                                val vals=when(g){0->listOf(active.location.x,active.location.y,active.location.z);1->listOf(active.rotation.x,active.rotation.y,active.rotation.z);else->listOf(active.scale.x,active.scale.y,active.scale.z)}
+                                                listOf("X","Y","Z").forEachIndexed{a,axis->
+                                                    Row(Modifier.fillMaxWidth().padding(vertical=2.dp),verticalAlignment=Alignment.CenterVertically){Text(axis,color=muted,fontSize=8.sp,modifier=Modifier.width(14.dp));Text("%.2f".format(vals[a]),color=fg,fontSize=8.sp,modifier=Modifier.weight(1f).background(alt,RoundedCornerShape(2.dp)).padding(5.dp));Text("−",color=fg,modifier=Modifier.clickable{transform(g,a,vals[a]-(if(g==2).1f else 1f))}.padding(horizontal=5.dp));Text("+",color=BlenderOrange,modifier=Modifier.clickable{transform(g,a,vals[a]+(if(g==2).1f else 1f))}.padding(horizontal=5.dp))}
+                                                }
+                                            }
+                                            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=7.dp)){
+                                                Text("Visible",color=fg,fontSize=9.sp,modifier=Modifier.weight(1f))
+                                                Switch(checked=active.visible,onCheckedChange={v->scene.setVisibility(active.id,v);sync("Object visibility updated")})
+                                            }
+                                        }
+                                    }
+                                    "Modifier" -> {
+                                        Text("Modifier stack is not available yet.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=8.dp))
+                                        Text("The geometry engine needs modifier support before operations such as bevel, mirror, or subdivision can safely alter the mesh.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=5.dp))
+                                    }
+                                    "Data" -> {
+                                        if(active==null) Text("Select an object to inspect its data.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
+                                        else {
+                                            var objectName by remember(active.id,active.name){mutableStateOf(active.name)}
+                                            Text("Object Name",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
+                                            OutlinedTextField(value=objectName,onValueChange={objectName=it},singleLine=true,modifier=Modifier.fillMaxWidth(),textStyle=MaterialTheme.typography.bodySmall)
+                                            Button(onClick={if(scene.renameActive(objectName))sync("Object renamed") else status="Name cannot be empty"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Apply Name",fontSize=9.sp)}
+                                            Text("Type: ${active.type.name}",color=fg,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
+                                            Text("Object ID: ${active.id.take(8)}…",color=muted,fontSize=7.sp,modifier=Modifier.padding(top=3.dp))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
