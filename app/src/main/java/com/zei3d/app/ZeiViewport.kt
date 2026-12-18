@@ -11,23 +11,34 @@ import kotlin.math.*
 
 class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = SceneRenderer()
-    private var lastX=0f; private var lastY=0f; private var lastDistance=0f
+    private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f
+    private var onSelect: ((String?) -> Unit)? = null
+    private var onTransform: ((String, Float, Float) -> Unit)? = null
+    fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, Float, Float) -> Unit) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform) }
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
         renderMode=RENDERMODE_CONTINUOUSLY
         setOnTouchListener { _, e ->
             when(e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; true }
+                MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; downX=e.x; downY=e.y; true }
                 MotionEvent.ACTION_POINTER_DOWN -> { lastDistance=spacing(e); true }
                 MotionEvent.ACTION_MOVE -> {
                     if(e.pointerCount>=2) {
                         val d=spacing(e); if(lastDistance>0f && d>0f) sceneRenderer.zoomBy((lastDistance-d)*0.012f)
                         lastDistance=d
-                    } else sceneRenderer.orbitBy((e.x-lastX)*0.45f,(e.y-lastY)*0.45f)
+                    } else {
+                        val dx=e.x-lastX; val dy=e.y-lastY
+                        if(sceneRenderer.isTransformTool()) sceneRenderer.dragTransform(dx,dy)
+                        else sceneRenderer.orbitBy(dx*0.45f,dy*0.45f)
+                    }
                     lastX=e.x; lastY=e.y; true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> { lastDistance=0f; true }
+                MotionEvent.ACTION_UP -> {
+                    if(e.pointerCount==1 && hypot(e.x-downX,e.y-downY)<10f) sceneRenderer.pick(e.x,e.y,width.toFloat(),height.toFloat())
+                    lastDistance=0f; true
+                }
+                MotionEvent.ACTION_POINTER_UP -> { lastDistance=0f; true }
                 else -> true
             }
         }
@@ -48,6 +59,30 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var activeId:String?=null
     @Volatile private var activeTool="Select"
     private var grid=FloatArray(0)
+    @Volatile private var selectCallback: ((String?) -> Unit)? = null
+    @Volatile private var transformCallback: ((String, Float, Float) -> Unit)? = null
+    fun setInteractionCallbacks(select:(String?)->Unit, transform:(String,Float,Float)->Unit){selectCallback=select;transformCallback=transform}
+    fun isTransformTool()=activeTool in listOf("Move","Rotate","Scale")
+    fun dragTransform(dx:Float,dy:Float){
+        val id=activeId ?: return
+        val amount=0.012f
+        transformCallback?.invoke(id,dx*amount,-dy*amount)
+    }
+    fun pick(x:Float,y:Float,w:Float,h:Float){
+        if(w<=0f||h<=0f)return
+        var best:String?=null;var bestD=Float.MAX_VALUE
+        for(o in objects){
+            if(!o.visible)continue
+            val p=floatArrayOf(o.location.x,o.location.y,o.location.z,1f);val clip=FloatArray(4)
+            Matrix.multiplyMV(clip,0,vp,0,p,0)
+            if(clip[3]<=0f)continue
+            val sx=(clip[0]/clip[3]*.5f+.5f)*w
+            val sy=(.5f-clip[1]/clip[3]*.5f)*h
+            val d=hypot(sx-x,sy-y)
+            if(d<bestD){bestD=d;best=o.id}
+        }
+        if(bestD<max(48f,min(w,h)*.18f))selectCallback?.invoke(best) else selectCallback?.invoke(null)
+    }
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
         GLES20.glClearColor(.22f,.22f,.22f,1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glEnable(GLES20.GL_CULL_FACE)
         val vs=compile(GLES20.GL_VERTEX_SHADER,"attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0);}")
