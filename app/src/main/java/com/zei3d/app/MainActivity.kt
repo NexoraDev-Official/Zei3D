@@ -231,7 +231,7 @@ private fun WorkspaceScreen(
                     }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Column(Modifier.width(52.dp).fillMaxHeight().background(DarkPanel).padding(start = 4.dp, end = 3.dp, vertical = 4.dp),
+                    Column(Modifier.width(52.dp).fillMaxHeight().background(DarkPanel).padding(horizontal = 4.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         tools.forEach { tool ->
                             val active = activeTool == tool
