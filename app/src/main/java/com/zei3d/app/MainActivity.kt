@@ -100,7 +100,7 @@ private fun HomeScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Zei3D", color = BlenderOrange, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                Text("3D MODELING WORKSPACE  ·  0.1.0", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
+                Text("3D MODELING WORKSPACE  ·  0.2.0", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
             }
             ZeiIcon(if (darkMode) "sun" else "moon", tint = foreground,
                 modifier = Modifier.clickable { onThemeToggle() }.padding(10.dp), size = 22.dp)
@@ -247,7 +247,7 @@ private fun WorkspaceScreen(
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         AndroidView(factory = { context -> ZeiViewport(context).also { viewport = it } }, modifier = Modifier.fillMaxSize(), update = {})
-                        Text("User Perspective\n(1) Collection | $selectedObject", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp,
+                        Text("User Perspective  ·  Collection | $selectedObject", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp,
                             modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
                         DropdownMenu(expanded = showModelingMenu, onDismissRequest = { showModelingMenu = false }) {
                             modelingTools.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = {
@@ -350,7 +350,7 @@ private fun WorkspaceScreen(
         }
         Row(Modifier.fillMaxWidth().height(19.dp).background(DarkPanel).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Ready  ·  Tap transform values to increase", color = muted, fontSize = 8.sp)
-            Spacer(Modifier.weight(1f)); Text("$projectName  ·  Zei3D 0.1.1", color = muted, fontSize = 8.sp)
+            Spacer(Modifier.weight(1f)); Text("$projectName  ·  Zei3D 0.2.0", color = muted, fontSize = 8.sp)
         }
     }
 }
