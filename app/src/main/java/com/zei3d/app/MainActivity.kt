@@ -80,7 +80,8 @@ class MainActivity:ComponentActivity(){
     var editMode by remember { mutableStateOf(false) }
     var workspace by remember { mutableStateOf("Layout") }
     var propertyTab by remember { mutableStateOf("Object") }
-    var viewport by remember { mutableStateOf<ZeiViewport?>(null)\n    var panMode by remember { mutableStateOf(false) } }
+    var viewport by remember { mutableStateOf<ZeiViewport?>(null) }
+    var panMode by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Ready") }
     var showAdd by remember { mutableStateOf(false) }
     var showFile by remember { mutableStateOf(false) }
