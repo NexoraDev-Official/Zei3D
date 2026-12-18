@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
@@ -106,7 +107,7 @@ class MainActivity:ComponentActivity(){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
-                DropdownMenu(expanded=showFile, onDismissRequest={showFile=false}) {
+                DropdownMenu(expanded=showFile, onDismissRequest={showFile=false}, modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))) {
                     DropdownMenuItem(text={Text("New")}, onClick={
                         scene.clear()
                         scene.add(PrimitiveType.CUBE,"Cube",false)
@@ -126,7 +127,7 @@ class MainActivity:ComponentActivity(){
             }
             Box {
                 Text("Edit ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showEdit=true }.padding(8.dp))
-                DropdownMenu(expanded=showEdit, onDismissRequest={showEdit=false}) {
+                DropdownMenu(expanded=showEdit, onDismissRequest={showEdit=false}, modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))) {
                     DropdownMenuItem(text={Text("Undo")}, onClick={
                         if (scene.undo()) sync("Undo") else status="Nothing to undo"
                         showEdit=false
@@ -145,8 +146,8 @@ class MainActivity:ComponentActivity(){
                 Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
                     Box{Text(if(editMode)"Edit Mode ▾" else "Object Mode ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{editMode=!editMode;status=if(editMode)"Edit mode enabled (mesh editing tools limited)" else "Object mode"}.padding(6.dp))}
                     Box{Text("View",color=fg,fontSize=10.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
-                    Box{Text("Select   Add",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false}){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
-                    Box{Text("Object ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showObject=true}.padding(6.dp));DropdownMenu(showObject,{showObject=false}){DropdownMenuItem(text={Text("Duplicate")},onClick={scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}});DropdownMenuItem(text={Text("Delete")},onClick={if(scene.deleteActive())sync("Object deleted")else status="No active object"})}}
+                    Box{Text("Select   Add",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
+                    Box{Text("Object ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showObject=true}.padding(6.dp));DropdownMenu(showObject,{showObject=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){DropdownMenuItem(text={Text("Duplicate")},onClick={scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}});DropdownMenuItem(text={Text("Delete")},onClick={if(scene.deleteActive())sync("Object deleted")else status="No active object"})}}
                     Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=17.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(5.dp));ZeiIcon("blueprint",tint=fg,size=17.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(5.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
