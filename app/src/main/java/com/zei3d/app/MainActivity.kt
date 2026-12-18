@@ -310,8 +310,35 @@ private fun WorkspaceScreen(
                             listOf("X", "Y", "Z").forEach { axis ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text(axis, color = muted, fontSize = 8.sp, modifier = Modifier.width(16.dp))
-                                    Text(if (group == "Scale") "1.000" else if (group == "Rotation") "0°" else "0 m",
-                                        color = foreground, fontSize = 8.sp, modifier = Modifier.weight(1f).background(DarkPanelAlt, RoundedCornerShape(2.dp)).padding(horizontal = 5.dp, vertical = 4.dp))
+                                    Text(
+                                        when (group to axis) {
+                                            "Location" to "X" -> "$tx m"
+                                            "Location" to "Y" -> "$ty m"
+                                            "Location" to "Z" -> "$tz m"
+                                            "Rotation" to "X" -> "$rx°"
+                                            "Rotation" to "Y" -> "$ry°"
+                                            "Rotation" to "Z" -> "$rz°"
+                                            "Scale" to "X" -> "$sx"
+                                            "Scale" to "Y" -> "$sy"
+                                            else -> "$sz"
+                                        },
+                                        color = foreground, fontSize = 8.sp,
+                                        modifier = Modifier.weight(1f).background(DarkPanelAlt, RoundedCornerShape(2.dp))
+                                            .clickable {
+                                                val step = if (group == "Scale") 0.1f else if (group == "Rotation") 15f else 0.25f
+                                                when (group to axis) {
+                                                    "Location" to "X" -> tx += step
+                                                    "Location" to "Y" -> ty += step
+                                                    "Location" to "Z" -> tz += step
+                                                    "Rotation" to "X" -> rx += step
+                                                    "Rotation" to "Y" -> ry += step
+                                                    "Rotation" to "Z" -> rz += step
+                                                    "Scale" to "X" -> sx += step
+                                                    "Scale" to "Y" -> sy += step
+                                                    else -> sz += step
+                                                }
+                                                applyTransform()
+                                            }.padding(horizontal = 5.dp, vertical = 4.dp))
                                 }
                             }
                             Spacer(Modifier.height(5.dp))
