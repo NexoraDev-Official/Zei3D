@@ -20,13 +20,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private val Teal = Color(0xFFF57900)
-private val DarkBg = Color(0xFF1D1D1D)
-private val DarkPanel = Color(0xFF282828)
-private val DarkPanelAlt = Color(0xFF303030)
-private val LightBg = Color(0xFFEAEAEA)
+private val BlenderOrange = Color(0xFFF57900)
+private val DarkBg = Color(0xFF1E1E1E)
+private val DarkPanel = Color(0xFF2B2B2B)
+private val DarkPanelAlt = Color(0xFF353535)
+private val LightBg = Color(0xFFD6D6D6)
 private val LightPanel = Color(0xFFFFFFFF)
-private val LightPanelAlt = Color(0xFFE0E0E0)
+private val LightPanelAlt = Color(0xFFE5E5E5)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,7 +57,7 @@ private fun Zei3DApp() {
 
     MaterialTheme(
         colorScheme = if (darkMode) darkColorScheme(
-            primary = Teal, background = background, surface = panel,
+            primary = BlenderOrange, background = background, surface = panel,
             onBackground = foreground, onSurface = foreground
         ) else lightColorScheme(
             primary = Teal, background = background, surface = panel,
@@ -148,7 +148,7 @@ private fun WorkspaceScreen(
 ) {
     var activeTool by remember { mutableStateOf("Select") }
     var editMode by remember { mutableStateOf("Object Mode") }
-    val viewport = if (darkMode) Color(0xFF202020) else Color(0xFFE4E4E4)
+    val viewport = if (darkMode) Color(0xFF383838) else Color(0xFFBDBDBD)
     val line = muted.copy(alpha = 0.28f)
 
     Column(
