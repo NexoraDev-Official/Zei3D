@@ -47,6 +47,7 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private fun spacing(e:MotionEvent):Float { if(e.pointerCount<2)return 0f; return hypot(e.getX(0)-e.getX(1),e.getY(0)-e.getY(1)) }
     fun setScene(objects:List<SceneObject>, activeId:String?) { val copy=objects.map{it.deepCopy()}; queueEvent{sceneRenderer.setScene(copy,activeId)} }
     fun setTool(tool:String) { queueEvent{sceneRenderer.setTool(tool)} }
+    fun setEditableMesh(mesh:EditableMesh?, mode:MeshElementMode) { val copy=mesh?.deepCopy(); queueEvent{sceneRenderer.setEditableMesh(copy,mode)} }
     fun resetView(){queueEvent{sceneRenderer.resetView()}}
     fun setPanMode(enabled:Boolean){panMode=enabled}
     fun zoomStep(direction:Int){queueEvent{sceneRenderer.zoomBy(if(direction<0)1.2f else -1.2f)}}
@@ -65,6 +66,8 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var objects:List<SceneObject> = emptyList()
     @Volatile private var activeId:String?=null
     @Volatile private var activeTool="Select"
+    @Volatile private var editableMesh:EditableMesh?=null
+    @Volatile private var meshElementMode=MeshElementMode.VERTEX
     private var grid=FloatArray(0)
     @Volatile private var selectCallback: ((String?) -> Unit)? = null
     @Volatile private var transformCallback: ((String, String, Float, Float) -> Unit)? = null
@@ -160,12 +163,56 @@ private class SceneRenderer:GLSurfaceView.Renderer {
             drawLines(floatArrayOf(0f,0f,-20f,0f,0f,20f),.30f,.58f,.22f,1f)
             drawLines(floatArrayOf(0f,-20f,0f,0f,20f,0f),.20f,.42f,.95f,1f)
         }
-        for(o in objects) if(o.visible) drawObject(o,o.id==activeId)
+        for(o in objects) if(o.visible) { drawObject(o,o.id==activeId); if(o.id==activeId) editableMesh?.let { drawEditableMesh(o,it) } }
         objects.firstOrNull{it.id==activeId && it.visible}?.let { if(activeTool in listOf("Move","Rotate","Scale")) drawGizmo(it) }
         GLES20.glDisableVertexAttribArray(pos)
     }
     private fun buffer(a:FloatArray)=ByteBuffer.allocateDirect(a.size*4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply{put(a);position(0)}
     private fun drawLines(a:FloatArray,r:Float,g:Float,b:Float,alpha:Float){GLES20.glUniform4f(color,r,g,b,alpha);GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(a));GLES20.glDrawArrays(GLES20.GL_LINES,0,a.size/3)}
+    private fun drawEditableMesh(o:SceneObject, mesh:EditableMesh) {
+        Matrix.setIdentityM(model,0)
+        Matrix.translateM(model,0,o.location.x,o.location.y,o.location.z)
+        Matrix.rotateM(model,0,o.rotation.x,1f,0f,0f)
+        Matrix.rotateM(model,0,o.rotation.y,0f,1f,0f)
+        Matrix.rotateM(model,0,o.rotation.z,0f,0f,1f)
+        Matrix.scaleM(model,0,o.scale.x,o.scale.y,o.scale.z)
+        Matrix.multiplyMM(mvp,0,vp,0,model,0)
+        GLES20.glUniformMatrix4fv(mvpLoc,1,false,mvp,0)
+        val normalLines=ArrayList<Float>()
+        val selectedLines=ArrayList<Float>()
+        mesh.edges.forEach { edge ->
+            val a=mesh.vertices.getOrNull(edge.a)?.position ?: return@forEach
+            val b=mesh.vertices.getOrNull(edge.b)?.position ?: return@forEach
+            val target=when(meshElementMode){
+                MeshElementMode.EDGE -> if(edge in mesh.selectedEdges) selectedLines else normalLines
+                MeshElementMode.FACE -> if(mesh.selectedFaces.any { index -> mesh.faces.getOrNull(index)?.vertices?.let { face -> edge.a in face && edge.b in face } == true }) selectedLines else normalLines
+                else -> normalLines
+            }
+            target.addAll(listOf(a.x,a.y,a.z,b.x,b.y,b.z))
+        }
+        GLES20.glLineWidth(2f)
+        if(normalLines.isNotEmpty()) drawLines(normalLines.toFloatArray(),.12f,.14f,.16f,1f)
+        if(selectedLines.isNotEmpty()) drawLines(selectedLines.toFloatArray(),1f,.38f,.04f,1f)
+        GLES20.glLineWidth(1f)
+        if(meshElementMode==MeshElementMode.VERTEX){
+            val points=ArrayList<Float>();val selected=ArrayList<Float>()
+            mesh.vertices.forEachIndexed { index, vertex ->
+                val target=if(index in mesh.selectedVertices) selected else points
+                target.addAll(listOf(vertex.position.x,vertex.position.y,vertex.position.z))
+            }
+            if(points.isNotEmpty()){
+                GLES20.glPointSize(7f);GLES20.glUniform4f(color,.88f,.9f,.94f,1f)
+                GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(points.toFloatArray()))
+                GLES20.glDrawArrays(GLES20.GL_POINTS,0,points.size/3)
+            }
+            if(selected.isNotEmpty()){
+                GLES20.glPointSize(10f);GLES20.glUniform4f(color,1f,.35f,.03f,1f)
+                GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(selected.toFloatArray()))
+                GLES20.glDrawArrays(GLES20.GL_POINTS,0,selected.size/3)
+            }
+            GLES20.glPointSize(1f)
+        }
+    }
     private fun drawObject(o:SceneObject,selected:Boolean){
         Matrix.setIdentityM(model,0); Matrix.translateM(model,0,o.location.x,o.location.y,o.location.z)
         Matrix.rotateM(model,0,o.rotation.x,1f,0f,0f);Matrix.rotateM(model,0,o.rotation.y,0f,1f,0f);Matrix.rotateM(model,0,o.rotation.z,0f,0f,1f)
@@ -203,6 +250,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     }
     fun setScene(s:List<SceneObject>,id:String?){objects=s;activeId=id}
     fun setTool(tool:String){activeTool=tool}
+    fun setEditableMesh(mesh:EditableMesh?,mode:MeshElementMode){editableMesh=mesh?.deepCopy();meshElementMode=mode}
     private fun drawGizmo(o:SceneObject) {
         GLES20.glDisable(GLES20.GL_DEPTH_TEST)
         Matrix.setIdentityM(model,0); Matrix.translateM(model,0,o.location.x,o.location.y,o.location.z)
