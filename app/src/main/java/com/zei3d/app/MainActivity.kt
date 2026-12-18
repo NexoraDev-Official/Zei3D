@@ -39,7 +39,19 @@ private fun Modifier.zeiPanel():Modifier=this.drawBehind{
     var x=-size.height;while(x<size.width){drawLine(Color.White.copy(alpha=.018f),Offset(x,0f),Offset(x+size.height,size.height),1f);x+=12f}
 }.border(1.dp,Color(0xFF414141))
 
-class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{Zei3DApp()}}}
+class MainActivity:ComponentActivity(){
+    @Suppress("DEPRECATION")
+    private fun hideSystemBars(){
+        window.decorView.systemUiVisibility=(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+            or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+    }
+    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);hideSystemBars();setContent{Zei3DApp()}}
+    override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideSystemBars()}
+}
 
 @Composable private fun Zei3DApp(){
     var dark by remember{mutableStateOf(true)};var workspace by remember{mutableStateOf(false)}
@@ -140,7 +152,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
                         listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
-                        AndroidView(factory={ctx->ZeiViewport(ctx).also{view->viewport=view;view.setScene(objects,selectedId);view.setTool(activeTool);view.setInteractionCallbacks({id->scene.select(id);sync(if(id==null)"Selection cleared" else "Object selected")},{id,dx,dy->scene.updateObject(id){o->when(activeTool){"Move"->{o.location.x+=dx;o.location.y+=dy};"Rotate"->{o.rotation.z+=dx*45f;o.rotation.x+=dy*45f};"Scale"->{val s=(1f+dx-dy).coerceIn(.05f,4f);o.scale.x*=s;o.scale.y*=s;o.scale.z*=s}}};sync("Transform applied")})}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
+                        AndroidView(factory={ctx->ZeiViewport(ctx).also{view->viewport=view;view.setScene(objects,selectedId);view.setTool(activeTool);view.setInteractionCallbacks({id->scene.select(id);sync(if(id==null)"Selection cleared" else "Object selected")},{id,axis,dx,dy->scene.updateObject(id){o->when(activeTool){"Move"->when(axis){"X"->o.location.x+=dx;"Y"->o.location.y+=dy;"Z"->o.location.z+=dx-dy};"Rotate"->when(axis){"X"->o.rotation.x+=dy*90f;"Y"->o.rotation.y+=dx*90f;"Z"->o.rotation.z+=dx*90f};"Scale"->{val delta=when(axis){"X"->dx;"Y"->-dy;else->dx-dy};val factor=(1f+delta).coerceIn(.05f,4f);when(axis){"X"->o.scale.x*=factor;"Y"->o.scale.y*=factor;"Z"->o.scale.z*=factor}}}};sync("Transform $activeTool · $axis")})}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
                         Text("User Perspective · Collection | ${active?.name?: "No Selection"}",color=Color.White.copy(alpha=.85f),fontSize=9.sp,modifier=Modifier.align(Alignment.TopStart).padding(8.dp))
                     }
                 }
