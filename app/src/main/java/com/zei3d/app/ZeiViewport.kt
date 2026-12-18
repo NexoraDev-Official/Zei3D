@@ -163,10 +163,14 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         Matrix.rotateM(model,0,o.rotation.x,1f,0f,0f);Matrix.rotateM(model,0,o.rotation.y,0f,1f,0f);Matrix.rotateM(model,0,o.rotation.z,0f,0f,1f)
         Matrix.scaleM(model,0,o.scale.x,o.scale.y,o.scale.z);Matrix.multiplyMM(mvp,0,vp,0,model,0);GLES20.glUniformMatrix4fv(mvpLoc,1,false,mvp,0)
         val mesh=mesh(o.type)
-        GLES20.glUniform4f(color,if(selected)1f else .72f,if(selected).48f else .74f,if(selected).04f else .78f,1f)
+        GLES20.glUniform4f(color,.72f,.74f,.78f,1f)
         GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(mesh.vertices))
         val ib=ByteBuffer.allocateDirect(mesh.indices.size*2).order(ByteOrder.nativeOrder()).asShortBuffer().apply{put(mesh.indices);position(0)}
         GLES20.glDrawElements(GLES20.GL_TRIANGLES,mesh.indices.size,GLES20.GL_UNSIGNED_SHORT,ib)
+        if(selected){
+            val edge=floatArrayOf(-1f,-1f,-1f,1f,-1f,-1f,1f,-1f,-1f,1f,1f,-1f,1f,1f,-1f,-1f,1f,-1f,-1f,1f,-1f,-1f,-1f,-1f,-1f,-1f,1f,1f,-1f,1f,1f,-1f,1f,1f,1f,1f,1f,1f,1f,-1f,1f,1f,-1f,-1f,1f,-1f,-1f,1f,-1f,-1f,-1f,-1f,-1f,-1f,1f,1f,-1f,-1f,1f,-1f,1f,1f,1f,-1f,1f,1f,1f,1f,1f,-1f,1f,-1f,1f,1f,-1f,-1f,1f,-1f,-1f,1f)
+            GLES20.glLineWidth(2f);drawLines(edge,1f,.32f,.035f,1f);GLES20.glLineWidth(1f)
+        }
     }
     private fun mesh(type:PrimitiveType):MeshData {
         if(type==PrimitiveType.CUBE) {
