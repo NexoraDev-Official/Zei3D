@@ -166,7 +166,7 @@ class MainActivity:ComponentActivity(){
                                 Box(Modifier.size(31.dp).background(Color(0xFF292929).copy(alpha=.9f),RoundedCornerShape(5.dp)).border(1.dp,Color(0xFF505050),RoundedCornerShape(5.dp)).clickable{
                                     when(action){"zoom-in"->viewport?.zoomStep(1);"zoom-out"->viewport?.zoomStep(-1);"pan"->{panMode=!panMode;viewport?.setPanMode(panMode)};"camera"->viewport?.frameSelected();"grid"->viewport?.toggleGrid()}
                                 },contentAlignment=Alignment.Center){
-                                    ZeiIcon(when(action){"zoom-in"->"plus";"zoom-out"->"search";"pan"->"move";"camera"->"camera";else->"grid"},tint=if(action=="pan"&&panMode)BlenderOrange else Color(0xFFD0D0D0),size=16.dp)
+                                    if(action=="zoom-out") Text("−",color=Color(0xFFD0D0D0),fontSize=18.sp) else ZeiIcon(when(action){"zoom-in"->"plus";"pan"->"move";"camera"->"camera";else->"grid"},tint=if(action=="pan"&&panMode)BlenderOrange else Color(0xFFD0D0D0),size=16.dp)
                                 }
                             }
                             Box(Modifier.size(31.dp).background(Color(0xFF292929).copy(alpha=.9f),RoundedCornerShape(5.dp)).border(1.dp,Color(0xFF505050),RoundedCornerShape(5.dp)).clickable{viewport?.resetView()},contentAlignment=Alignment.Center){Text("1",color=fg,fontSize=10.sp)}
