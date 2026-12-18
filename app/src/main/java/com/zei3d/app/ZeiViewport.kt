@@ -34,6 +34,7 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     }
     private fun spacing(e:MotionEvent):Float { if(e.pointerCount<2)return 0f; return hypot(e.getX(0)-e.getX(1),e.getY(0)-e.getY(1)) }
     fun setScene(objects:List<SceneObject>, activeId:String?) { val copy=objects.map{it.deepCopy()}; queueEvent{sceneRenderer.setScene(copy,activeId)} }
+    fun setTool(tool:String) { queueEvent{sceneRenderer.setTool(tool)} }
     fun resetView(){queueEvent{sceneRenderer.resetView()}}
     fun frameSelected(){queueEvent{sceneRenderer.frameSelected()}}
 }
@@ -45,6 +46,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var yaw=35f; @Volatile private var pitch=24f; @Volatile private var distance=7f
     @Volatile private var objects:List<SceneObject> = emptyList()
     @Volatile private var activeId:String?=null
+    @Volatile private var activeTool="Select"
     private var grid=FloatArray(0)
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
         GLES20.glClearColor(.22f,.22f,.22f,1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glEnable(GLES20.GL_CULL_FACE)
@@ -68,6 +70,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         drawLines(floatArrayOf(0f,0f,-20f,0f,0f,20f),.20f,.55f,.30f,1f)
         drawLines(floatArrayOf(0f,-20f,0f,0f,20f,0f),.20f,.42f,.95f,1f)
         for(o in objects) if(o.visible) drawObject(o,o.id==activeId)
+        objects.firstOrNull{it.id==activeId && it.visible}?.let { if(activeTool in listOf("Move","Rotate","Scale")) drawGizmo(it) }
         GLES20.glDisableVertexAttribArray(pos)
     }
     private fun buffer(a:FloatArray)=ByteBuffer.allocateDirect(a.size*4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply{put(a);position(0)}
@@ -104,6 +107,33 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         return MeshData(v.toFloatArray(),ix.toShortArray())
     }
     fun setScene(s:List<SceneObject>,id:String?){objects=s;activeId=id}
+    fun setTool(tool:String){activeTool=tool}
+    private fun drawGizmo(o:SceneObject) {
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+        Matrix.setIdentityM(model,0); Matrix.translateM(model,0,o.location.x,o.location.y,o.location.z)
+        Matrix.multiplyMM(mvp,0,vp,0,model,0); GLES20.glUniformMatrix4fv(mvpLoc,1,false,mvp,0)
+        GLES20.glLineWidth(3f)
+        val length=1.65f
+        if(activeTool=="Move" || activeTool=="Scale") {
+            drawLines(floatArrayOf(0f,0f,0f,length,0f,0f),1f,.18f,.16f,1f)
+            drawLines(floatArrayOf(0f,0f,0f,0f,length,0f),.28f,.9f,.28f,1f)
+            drawLines(floatArrayOf(0f,0f,0f,0f,0f,length),.2f,.48f,1f,1f)
+            if(activeTool=="Move") {
+                drawLines(floatArrayOf(length,0f,0f,length-.18f,.1f,0f,length,0f,0f,length-.18f,-.1f,0f),1f,.18f,.16f,1f)
+                drawLines(floatArrayOf(0f,length,0f,.1f,length-.18f,0f,0f,length,0f,-.1f,length-.18f,0f),.28f,.9f,.28f,1f)
+                drawLines(floatArrayOf(0f,0f,length,.1f,0f,length-.18f,0f,0f,length,-.1f,0f,length-.18f),.2f,.48f,1f,1f)
+            }
+        } else {
+            val ring=ArrayList<Float>()
+            for(i in 0..64){val a=(i/64f*2f*PI).toFloat();ring.add(cos(a)*.82f);ring.add(sin(a)*.82f);ring.add(0f)}
+            drawLines(ring.toFloatArray(),1f,.22f,.18f,1f)
+            val ringY=ArrayList<Float>(); for(i in 0..64){val a=(i/64f*2f*PI).toFloat();ringY.add(cos(a)*.82f);ringY.add(0f);ringY.add(sin(a)*.82f)}
+            drawLines(ringY.toFloatArray(),.25f,.9f,.28f,1f)
+            val ringZ=ArrayList<Float>(); for(i in 0..64){val a=(i/64f*2f*PI).toFloat();ringZ.add(0f);ringZ.add(cos(a)*.82f);ringZ.add(sin(a)*.82f)}
+            drawLines(ringZ.toFloatArray(),.2f,.48f,1f,1f)
+        }
+        GLES20.glLineWidth(1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+    }
     fun resetView(){yaw=35f;pitch=24f;distance=7f}
     fun frameSelected(){val o=objects.firstOrNull{it.id==activeId}?:return;distance=7f+max(o.scale.x,max(o.scale.y,o.scale.z))*2.5f}
     fun orbitBy(dx:Float,dy:Float){yaw=(yaw+dx)%360f;pitch=(pitch+dy).coerceIn(-85f,85f)}
