@@ -66,7 +66,7 @@ fun exportRobloxModel(objects:List<SceneObject>):String {
         val c1=cos(ry)*cos(rz);val c2=cos(ry)*sin(rz);val c3=-sin(ry)
         val c4=sin(rx)*sin(ry)*cos(rz)-cos(rx)*sin(rz);val c5=sin(rx)*sin(ry)*sin(rz)+cos(rx)*cos(rz);val c6=sin(rx)*cos(ry)
         val c7=cos(rx)*sin(ry)*cos(rz)+sin(rx)*sin(rz);val c8=cos(rx)*sin(ry)*sin(rz)-sin(rx)*cos(rz);val c9=cos(rx)*cos(ry)
-        val shape=when(o.type){PrimitiveType.UV_SPHERE->1;PrimitiveType.CYLINDER->2;else->0}
+        val shape=when(o.type){PrimitiveType.UV_SPHERE->0;PrimitiveType.CYLINDER->2;else->1}
         val ySize=if(o.type==PrimitiveType.PLANE)0.05f else sy
         out.append("""<Item class="Part" referent="RBX_PART_$i"><Properties>
 <string name="Name">${xmlEscape(o.name)}</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><token name="Shape">$shape</token>
