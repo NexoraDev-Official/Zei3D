@@ -154,8 +154,34 @@ class MainActivity:ComponentActivity(){
                         listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
-                        AndroidView(factory={ctx->ZeiViewport(ctx).also{view->viewport=view;view.setScene(objects,selectedId);view.setTool(activeTool);view.setInteractionCallbacks({id->scene.select(id);sync(if(id==null)"Selection cleared" else "Object selected")},{id,axis,amount,_unused->scene.updateObject(id){o->when(activeTool){"Move"->when(axis){"X"->o.location.x+=amount;"Y"->o.location.y+=amount;"Z"->o.location.z+=amount};"Rotate"->when(axis){"X"->o.rotation.x+=amount*90f;"Y"->o.rotation.y+=amount*90f;"Z"->o.rotation.z+=amount*90f};"Scale"->{val factor=(1f+amount).coerceIn(.05f,4f);when(axis){"X"->o.scale.x*=factor;"Y"->o.scale.y*=factor;"Z"->o.scale.z*=factor}}}};sync("Transform $activeTool · $axis")})}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
-                        Text("User Perspective\\n(1) Collection | ${active?.name?: \"No Selection\"}",color=Color.White.copy(alpha=.88f),fontSize=10.sp,lineHeight=14.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp))
+                        AndroidView(
+                            factory = { ctx ->
+                                ZeiViewport(ctx).also { view ->
+                                    viewport = view
+                                    view.setScene(objects, selectedId)
+                                    view.setTool(activeTool)
+                                    view.setInteractionCallbacks(
+                                        { id ->
+                                            scene.select(id)
+                                            sync(if (id == null) "Selection cleared" else "Object selected")
+                                        },
+                                        { id, axis, amount, _ ->
+                                            scene.updateObject(id) { o ->
+                                                when (activeTool) {
+                                                    "Move" -> when (axis) { "X" -> o.location.x += amount; "Y" -> o.location.y += amount; "Z" -> o.location.z += amount }
+                                                    "Rotate" -> when (axis) { "X" -> o.rotation.x += amount * 90f; "Y" -> o.rotation.y += amount * 90f; "Z" -> o.rotation.z += amount * 90f }
+                                                    "Scale" -> { val factor = (1f + amount).coerceIn(.05f, 4f); when (axis) { "X" -> o.scale.x *= factor; "Y" -> o.scale.y *= factor; "Z" -> o.scale.z *= factor } }
+                                                }
+                                            }
+                                            sync("Transform $activeTool · $axis")
+                                        }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                            update = { it.setScene(objects, selectedId); it.setTool(activeTool) }
+                        )
+                        Text("User Perspective\n(1) Collection | ${active?.name ?: "No Selection"}",color=Color.White.copy(alpha=.88f),fontSize=10.sp,lineHeight=14.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp))
                         Column(Modifier.align(Alignment.CenterEnd).padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
                             Box(Modifier.size(34.dp).background(Color(0xFF292929).copy(alpha=.88f),CircleShape).border(1.dp,Color(0xFF555555),CircleShape),contentAlignment=Alignment.Center){
                                 Text("Z",color=Color(0xFF4388E8),fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.TopCenter).clickable{viewport?.orientToAxis("Z")}.padding(top=2.dp))
