@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import java.io.BufferedReader
 import java.io.File
 
-private val BlenderOrange=Color(0xFFF57900)
+private val BlenderOrange=Color(0xFFFF8617)
 private val DarkBg=Color(0xFF333333)
 private val DarkPanel=Color(0xFF292929)
 private val DarkPanelAlt=Color(0xFF3A3A3A)
@@ -113,6 +113,7 @@ class MainActivity:ComponentActivity(){
     var exportFileName by remember { mutableStateOf("Scene.obj") }
     var projectName by remember(initialProject) { mutableStateOf("Untitled") }
     var showSaveCloseDialog by remember { mutableStateOf(false) }
+    var showDiscardCloseDialog by remember { mutableStateOf(false) }
     var showKnifeDialog by remember { mutableStateOf(false) }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
@@ -156,6 +157,10 @@ class MainActivity:ComponentActivity(){
                     })
                     DropdownMenuItem(text={Text("Save and Close Project",color=fg)}, onClick={
                         showSaveCloseDialog=true
+                        showFile=false
+                    })
+                    DropdownMenuItem(text={Text("Close Without Saving",color=Color(0xFFFF8A65))}, onClick={
+                        showDiscardCloseDialog=true
                         showFile=false
                     })
                     Divider()
@@ -267,14 +272,14 @@ class MainActivity:ComponentActivity(){
                     Divider(color=muted.copy(alpha=.25f))
                     Row(Modifier.weight(1f)){
                         Column(Modifier.width(29.dp).fillMaxHeight().zeiPanel(),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().clickable{propertyTab=tab}.padding(vertical=7.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"settings";"Render"->"camera";"Output"->"save";"World"->"sun";"Object"->"cube";"Modifier"->"layers";else->"blueprint"},tint=if(propertyTab==tab)BlenderOrange else muted,size=16.dp)}}}
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(6.dp)){
+                        Column(Modifier.weight(1f).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFF303030),Color(0xFF292929),Color(0xFF242424)))).verticalScroll(rememberScrollState()).padding(start=11.dp,end=7.dp,top=7.dp,bottom=7.dp)){
                             Text(active?.name?:"No object selected",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                             if(active!=null&&propertyTab=="Object"){
                                 listOf("Location","Rotation","Scale").forEachIndexed{g,label->
                                     Text(label,color=fg,fontSize=9.sp,fontWeight=FontWeight.Medium,modifier=Modifier.padding(top=8.dp,bottom=3.dp))
                                     val vals=when(g){0->listOf(active.location.x,active.location.y,active.location.z);1->listOf(active.rotation.x,active.rotation.y,active.rotation.z);else->listOf(active.scale.x,active.scale.y,active.scale.z)}
                                     listOf("X","Y","Z").forEachIndexed{a,axis->
-                                        Row(Modifier.fillMaxWidth().padding(vertical=2.dp),verticalAlignment=Alignment.CenterVertically){Text(axis,color=muted,fontSize=8.sp,modifier=Modifier.width(14.dp));Text("%.2f".format(vals[a]),color=fg,fontSize=8.sp,modifier=Modifier.weight(1f).background(alt,RoundedCornerShape(2.dp)).padding(5.dp));Text("−",color=fg,modifier=Modifier.clickable{transform(g,a,vals[a]-(if(g==2).1f else 1f))}.padding(horizontal=5.dp));Text("+",color=BlenderOrange,modifier=Modifier.clickable{transform(g,a,vals[a]+(if(g==2).1f else 1f))}.padding(horizontal=5.dp))}
+                                        Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(Color(0xFF353535),RoundedCornerShape(3.dp)).padding(horizontal=3.dp,vertical=1.dp),verticalAlignment=Alignment.CenterVertically){Text(axis,color=when(axis){"X"->Color(0xFFFF6666);"Y"->Color(0xFF8BCF68);else->Color(0xFF6BA9FF)},fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.width(17.dp));Text("%.2f".format(vals[a]),color=Color.White,fontSize=8.sp,modifier=Modifier.weight(1f).background(Color(0xFF484848),RoundedCornerShape(2.dp)).padding(6.dp));Text("−",color=Color(0xFFE4E4E4),modifier=Modifier.clickable{transform(g,a,vals[a]-(if(g==2).1f else 1f))}.padding(horizontal=6.dp));Text("+",color=Color(0xFFFF9A32),fontWeight=FontWeight.Bold,modifier=Modifier.clickable{transform(g,a,vals[a]+(if(g==2).1f else 1f))}.padding(horizontal=6.dp))}
                                     }
                                 }
                             }else Text(if(propertyTab=="Modifier")"Modifier stack · not implemented yet" else "$propertyTab settings are not implemented yet",color=muted,fontSize=8.sp)
@@ -292,6 +297,15 @@ class MainActivity:ComponentActivity(){
             text={Text("Choose an axis. The selected primitive will be split into two halves. Plane objects are not supported yet.")},
             confirmButton={Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){ listOf("X","Y","Z").forEach{axis->TextButton(onClick={if(scene.knifeSplitActive(axis))sync("Knife split · $axis")else status="Knife split unavailable for this object";showKnifeDialog=false}){Text(axis,color=BlenderOrange)}} }},
             dismissButton={TextButton(onClick={showKnifeDialog=false}){Text("Cancel")}}
+        )
+    }
+    if(showDiscardCloseDialog){
+        AlertDialog(
+            onDismissRequest={showDiscardCloseDialog=false},
+            title={Text("Close Without Saving?")},
+            text={Text("Unsaved changes in this project will be discarded. This cannot be undone.")},
+            confirmButton={TextButton(onClick={showDiscardCloseDialog=false;onBack()}){Text("Close Without Saving",color=Color(0xFFFF7043))}},
+            dismissButton={TextButton(onClick={showDiscardCloseDialog=false}){Text("Cancel")}}
         )
     }
     if(showSaveCloseDialog){
