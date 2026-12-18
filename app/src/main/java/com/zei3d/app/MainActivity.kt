@@ -28,14 +28,14 @@ import androidx.compose.ui.platform.LocalContext
 import java.io.BufferedReader
 
 private val BlenderOrange=Color(0xFFF57900)
-private val DarkBg=Color(0xFF1E1E1E)
-private val DarkPanel=Color(0xFF2B2B2B)
-private val DarkPanelAlt=Color(0xFF353535)
+private val DarkBg=Color(0xFF383838)
+private val DarkPanel=Color(0xFF292929)
+private val DarkPanelAlt=Color(0xFF3B3B3B)
 private val LightBg=Color(0xFFD6D6D6)
 private val LightPanel=Color(0xFFFFFFFF)
 private val LightPanelAlt=Color(0xFFE5E5E5)
 private fun Modifier.zeiPanel():Modifier=this.drawBehind{
-    drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF303030),Color(0xFF292929),Color(0xFF323232)),Offset.Zero,Offset(size.width,size.height)))
+    drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF303030),Color(0xFF292929),Color(0xFF303030)),Offset.Zero,Offset(size.width,size.height)))
     var x=-size.height;while(x<size.width){drawLine(Color.White.copy(alpha=.018f),Offset(x,0f),Offset(x+size.height,size.height),1f);x+=12f}
 }.border(1.dp,Color(0xFF414141))
 
@@ -100,7 +100,7 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(revision,selectedId,viewport){viewport?.setScene(objects,selectedId)}
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
-        Row(Modifier.fillMaxWidth().height(29.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
@@ -140,15 +140,15 @@ class MainActivity:ComponentActivity(){
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(top=2.dp)){
             Column(Modifier.weight(1f).fillMaxHeight()){
-                Row(Modifier.fillMaxWidth().height(30.dp).zeiPanel().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
+                Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
                     Box{Text(if(editMode)"Edit Mode ▾" else "Object Mode ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{editMode=!editMode;status=if(editMode)"Edit mode enabled (mesh editing tools limited)" else "Object mode"}.padding(6.dp))}
-                    Box{Text("View ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
-                    Box{Text("Add ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false}){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
+                    Box{Text("View",color=fg,fontSize=10.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
+                    Box{Text("Select   Add",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false}){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
                     Box{Text("Object ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showObject=true}.padding(6.dp));DropdownMenu(showObject,{showObject=false}){DropdownMenuItem(text={Text("Duplicate")},onClick={scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}});DropdownMenuItem(text={Text("Delete")},onClick={if(scene.deleteActive())sync("Object deleted")else status="No active object"})}}
                     Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=17.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(5.dp));ZeiIcon("blueprint",tint=fg,size=17.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(5.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
-                    Column(Modifier.width(43.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Column(Modifier.width(50.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
@@ -156,15 +156,11 @@ class MainActivity:ComponentActivity(){
                         Text("User Perspective · Collection | ${active?.name?: "No Selection"}",color=Color.White.copy(alpha=.85f),fontSize=9.sp,modifier=Modifier.align(Alignment.TopStart).padding(8.dp))
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(32.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
-                    Text("Modeling",color=BlenderOrange,fontSize=9.sp)
-                    listOf("Extrude","Inset","Bevel","Loop Cut","Knife").forEach{Text(it,color=muted,fontSize=8.sp,modifier=Modifier.clickable{status=if(editMode)"$it is not implemented in this engine yet" else "Switch to Edit Mode first"}.padding(horizontal=6.dp,vertical=6.dp))}
-                }
-                Row(Modifier.fillMaxWidth().height(27.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
-                    ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.undo())sync("Undo")}.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.redo())sync("Redo")}.padding(3.dp));Spacer(Modifier.width(8.dp));Text("Timeline",color=fg,fontSize=8.sp);Spacer(Modifier.width(8.dp));Text("Start 1",color=muted,fontSize=8.sp);Spacer(Modifier.width(8.dp));Text("End 250",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text(status,color=BlenderOrange,fontSize=8.sp)
+                Row(Modifier.fillMaxWidth().height(42.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
+                    ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.undo())sync("Undo")}.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.redo())sync("Redo")}.padding(3.dp));Spacer(Modifier.width(8.dp));Text("Playback",color=fg,fontSize=8.sp);Spacer(Modifier.width(8.dp));Text("Keying",color=muted,fontSize=8.sp);Spacer(Modifier.width(8.dp));ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.padding(3.dp));Spacer(Modifier.width(8.dp));Text("◀  ◀◀  ▶  ▶▶  ▶",color=fg,fontSize=9.sp);Spacer(Modifier.width(10.dp));Text("1",color=fg,fontSize=9.sp);Spacer(Modifier.width(8.dp));Text("Start 1    End 250",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text(status,color=BlenderOrange,fontSize=8.sp)
                 }
             }
-            Column(Modifier.fillMaxWidth(.30f).fillMaxHeight().padding(start=2.dp)){
+            Column(Modifier.fillMaxWidth(.19f).fillMaxHeight().padding(start=2.dp)){
                 Column(Modifier.weight(.38f).fillMaxWidth().zeiPanel()){
                     Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("+",color=BlenderOrange,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))}
                     Divider(color=muted.copy(alpha=.25f))
