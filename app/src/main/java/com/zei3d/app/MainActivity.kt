@@ -137,141 +137,148 @@ private fun ActionCard(
 
 @Composable
 private fun WorkspaceScreen(
-    projectName: String,
-    darkMode: Boolean,
-    foreground: Color,
-    muted: Color,
-    panel: Color,
-    panelAlt: Color,
-    nativeMeshStatus: String,
-    onBack: () -> Unit
+    projectName: String, darkMode: Boolean, foreground: Color, muted: Color,
+    panel: Color, panelAlt: Color, nativeMeshStatus: String, onBack: () -> Unit
 ) {
     var activeTool by remember { mutableStateOf("Select") }
     var editMode by remember { mutableStateOf("Object Mode") }
     var selectedObject by remember { mutableStateOf("Cube") }
-    var selectedModelTool by remember { mutableStateOf("Modeling") }
-    var propertiesExpanded by remember { mutableStateOf(false) }
-    var explorerExpanded by remember { mutableStateOf(false) }
-    var modelingExpanded by remember { mutableStateOf(false) }
-    val line = muted.copy(alpha = 0.28f)
+    var activeWorkspace by remember { mutableStateOf("Layout") }
+    var activePropertyTab by remember { mutableStateOf("Object") }
+    var showModelingMenu by remember { mutableStateOf(false) }
+    var showFileMenu by remember { mutableStateOf(false) }
+    var showEditMenu by remember { mutableStateOf(false) }
+    val line = muted.copy(alpha = 0.25f)
     val tools = listOf("Select", "Move", "Rotate", "Scale")
-    val modelingTools = listOf("Add Cube", "Add UV Sphere", "Add Cylinder", "Extrude", "Inset", "Bevel", "Loop Cut", "Knife", "Boolean")
+    val modelingTools = listOf("Add Cube", "Add UV Sphere", "Add Cylinder", "Add Plane", "Extrude", "Inset", "Bevel", "Loop Cut", "Knife", "Boolean")
 
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-            .padding(horizontal = 7.dp, vertical = 5.dp)
-            .background(panel, RoundedCornerShape(5.dp)).padding(4.dp)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ZeiIcon("arrow-left", tint = foreground,
-                modifier = Modifier.clickable { onBack() }.padding(end = 8.dp), size = 20.dp)
-            ZeiIcon("cube", tint = BlenderOrange, size = 17.dp)
-            Text("  Zei3D", color = foreground, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text("  :  $projectName", color = foreground, fontSize = 12.sp)
-            Spacer(Modifier.weight(1f))
-            Text("0.1.0", color = muted, fontSize = 9.sp)
-        }
-        Divider(color = line, thickness = 1.dp)
-
-        // Blender-like editor header: Properties and Outliner are collapsible menus.
-        Row(
-            Modifier.fillMaxWidth().height(35.dp).padding(horizontal = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().background(DarkBg).padding(2.dp)) {
+        Row(Modifier.fillMaxWidth().height(27.dp).background(DarkPanel).padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            ZeiIcon("cube", tint = BlenderOrange, size = 18.dp)
             Box {
-                Text("Properties  ▾", color = if (propertiesExpanded) BlenderOrange else foreground,
-                    fontSize = 10.sp, modifier = Modifier.clickable { propertiesExpanded = true }.padding(7.dp))
-                DropdownMenu(expanded = propertiesExpanded, onDismissRequest = { propertiesExpanded = false }) {
-                    listOf("Object Properties", "Transform", "Modifiers", "Material", "Mesh Data", "World").forEach { item ->
-                        DropdownMenuItem(text = { Text(item) }, onClick = {
-                            selectedModelTool = item
-                            propertiesExpanded = false
-                        })
-                    }
+                Text("File", color = foreground, fontSize = 10.sp, modifier = Modifier.clickable { showFileMenu = true }.padding(horizontal = 7.dp, vertical = 5.dp))
+                DropdownMenu(expanded = showFileMenu, onDismissRequest = { showFileMenu = false }) {
+                    listOf("New Project", "Open", "Save", "Save As", "Export").forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { showFileMenu = false }) }
                 }
             }
             Box {
-                Text("Explorer  ▾", color = if (explorerExpanded) BlenderOrange else foreground,
-                    fontSize = 10.sp, modifier = Modifier.clickable { explorerExpanded = true }.padding(7.dp))
-                DropdownMenu(expanded = explorerExpanded, onDismissRequest = { explorerExpanded = false }) {
-                    listOf("Cube", "Camera", "Light").forEach { item ->
-                        DropdownMenuItem(text = { Text(item) }, onClick = {
-                            selectedObject = item
-                            explorerExpanded = false
-                        })
-                    }
+                Text("Edit", color = foreground, fontSize = 10.sp, modifier = Modifier.clickable { showEditMenu = true }.padding(horizontal = 7.dp, vertical = 5.dp))
+                DropdownMenu(expanded = showEditMenu, onDismissRequest = { showEditMenu = false }) {
+                    listOf("Undo", "Redo", "Preferences").forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { showEditMenu = false }) }
                 }
             }
+            listOf("Render", "Window", "Help").forEach { Text(it, color = foreground, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 7.dp)) }
             Spacer(Modifier.weight(1f))
-            Text(editMode, color = BlenderOrange, fontSize = 9.sp,
-                modifier = Modifier.clickable { editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode" }.padding(7.dp))
-        }
-        Divider(color = line, thickness = 1.dp)
-
-        Row(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
-            // Transform toolbar follows Blender's vertical tool rail.
-            Column(
-                Modifier.width(42.dp).fillMaxHeight().background(panel),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                tools.forEach { tool ->
-                    val selected = activeTool == tool
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .background(if (selected) BlenderOrange.copy(alpha = 0.20f) else Color.Transparent, RoundedCornerShape(4.dp))
-                            .clickable { activeTool = tool }.padding(vertical = 7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        ZeiIcon(when (tool) { "Select" -> "cursor"; "Move" -> "move"; "Scale" -> "scale"; else -> "rotate" },
-                            tint = if (selected) BlenderOrange else foreground, size = 19.dp)
-                        Text(tool, color = if (selected) BlenderOrange else muted, fontSize = 7.sp)
-                    }
-                }
+            listOf("Layout", "Modeling", "Sculpting", "UV Editing").forEach { tab ->
+                Text(tab, color = if (activeWorkspace == tab) foreground else muted, fontSize = 9.sp,
+                    modifier = Modifier.background(if (activeWorkspace == tab) DarkPanelAlt else Color.Transparent, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                        .clickable { activeWorkspace = tab }.padding(horizontal = 8.dp, vertical = 6.dp))
             }
+        }
 
-            Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 5.dp)) {
-                AndroidView(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    factory = { context -> ZeiViewport(context) },
-                    update = { }
-                )
-                Spacer(Modifier.height(5.dp))
-                // Modeling shelf is a real dropdown; current selection is reflected in the shelf label.
-                Box(Modifier.fillMaxWidth().background(panel, RoundedCornerShape(4.dp))) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { modelingExpanded = true }.padding(horizontal = 10.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ZeiIcon("grid", tint = BlenderOrange, size = 15.dp)
-                        Text("  $selectedModelTool", color = foreground, fontSize = 10.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text("Modeling Tools  ▾", color = muted, fontSize = 9.sp)
+        Row(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Row(Modifier.fillMaxWidth().height(29.dp).background(DarkPanel).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (editMode == "Object Mode") "◧  Object Mode  ▾" else "◧  Edit Mode  ▾", color = foreground, fontSize = 9.sp,
+                        modifier = Modifier.clickable { editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode" }.padding(horizontal = 4.dp, vertical = 5.dp))
+                    listOf("View", "Select", "Add", "Object").forEach { Text(it, color = foreground, fontSize = 9.sp, modifier = Modifier.clickable { if (it == "Add") showModelingMenu = true }.padding(horizontal = 7.dp)) }
+                    Spacer(Modifier.weight(1f))
+                    Text("Global  ▾", color = muted, fontSize = 9.sp)
+                }
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    Column(Modifier.width(43.dp).fillMaxHeight().background(DarkPanel).padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        tools.forEach { tool ->
+                            val active = activeTool == tool
+                            Column(Modifier.fillMaxWidth().background(if (active) BlenderOrange.copy(alpha = 0.24f) else Color.Transparent)
+                                .clickable { activeTool = tool }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                ZeiIcon(when (tool) { "Select" -> "cursor"; "Move" -> "move"; "Rotate" -> "rotate"; else -> "scale" },
+                                    tint = if (active) BlenderOrange else foreground, size = 19.dp)
+                                Text(tool, color = if (active) BlenderOrange else muted, fontSize = 7.sp)
+                            }
+                        }
+                        Divider(color = line, modifier = Modifier.padding(vertical = 3.dp))
+                        listOf("extrude", "grid", "plus").forEach { ZeiIcon(it, tint = foreground, size = 18.dp, modifier = Modifier.padding(vertical = 5.dp)) }
                     }
-                    DropdownMenu(expanded = modelingExpanded, onDismissRequest = { modelingExpanded = false }) {
-                        modelingTools.forEach { item ->
-                            DropdownMenuItem(text = { Text(item) }, onClick = {
-                                selectedModelTool = item
-                                modelingExpanded = false
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        AndroidView(Modifier.fillMaxSize(), factory = { context -> ZeiViewport(context) }, update = {})
+                        Text("User Perspective\n(1) Collection | $selectedObject", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp,
+                            modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
+                        DropdownMenu(expanded = showModelingMenu, onDismissRequest = { showModelingMenu = false }) {
+                            modelingTools.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = {
                                 if (item.startsWith("Add ")) selectedObject = item.removePrefix("Add ")
-                            })
+                                showModelingMenu = false
+                            }) }
                         }
                     }
                 }
+                Row(Modifier.fillMaxWidth().height(29.dp).background(DarkPanel).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Modeling  ▾", color = BlenderOrange, fontSize = 9.sp, modifier = Modifier.clickable { showModelingMenu = true }.padding(end = 8.dp))
+                    listOf("Extrude", "Inset", "Bevel", "Loop Cut", "Knife").forEach { item ->
+                        Text(item, color = foreground, fontSize = 8.sp, modifier = Modifier.clickable { if (editMode == "Edit Mode") activeTool = item }.padding(horizontal = 5.dp, vertical = 5.dp))
+                    }
+                }
+                Row(Modifier.fillMaxWidth().height(48.dp).background(DarkPanel).padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Playback  ▾", color = foreground, fontSize = 8.sp)
+                    Text("  Keying  ▾", color = foreground, fontSize = 8.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("◀◀   ◀   ▶   ▶▶", color = foreground, fontSize = 11.sp)
+                    Spacer(Modifier.weight(1f))
+                    Text("1", color = foreground, fontSize = 9.sp, modifier = Modifier.background(DarkPanelAlt).padding(horizontal = 13.dp, vertical = 5.dp))
+                }
+            }
+
+            Column(Modifier.width(174.dp).fillMaxHeight().padding(start = 2.dp)) {
+                Column(Modifier.weight(0.36f).fillMaxWidth().background(DarkPanel)) {
+                    Row(Modifier.fillMaxWidth().height(29.dp).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Outliner", color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.weight(1f)); Text("⌕  ⋮", color = muted, fontSize = 13.sp)
+                    }
+                    Divider(color = line)
+                    listOf("▾  Scene Collection", "   ▾  Collection", "      ◉  Camera", "      ◈  Cube", "      ☼  Light").forEach { item ->
+                        val obj = when { item.contains("Camera") -> "Camera"; item.contains("Cube") -> "Cube"; item.contains("Light") -> "Light"; else -> "" }
+                        Text(item, color = if (obj == selectedObject) Color.White else foreground, fontSize = 9.sp,
+                            modifier = Modifier.fillMaxWidth().background(if (obj == selectedObject) Color(0xFF365B91) else Color.Transparent)
+                                .clickable { if (obj.isNotEmpty()) selectedObject = obj }.padding(horizontal = 7.dp, vertical = 5.dp))
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Column(Modifier.weight(0.64f).fillMaxWidth().background(DarkPanel)) {
+                    Row(Modifier.fillMaxWidth().height(29.dp).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Properties", color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.weight(1f)); Text("⌕  ⋮", color = muted, fontSize = 12.sp)
+                    }
+                    Divider(color = line)
+                    Row(Modifier.fillMaxWidth().height(34.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf("Tool", "Render", "Output", "World", "Object", "Modifier", "Data").forEach { tab ->
+                            Text(tab, color = if (activePropertyTab == tab) BlenderOrange else muted, fontSize = 8.sp,
+                                modifier = Modifier.clickable { activePropertyTab = tab }.padding(horizontal = 5.dp, vertical = 7.dp))
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 7.dp, vertical = 4.dp)) {
+                        Text(selectedObject, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(7.dp))
+                        Text(if (activePropertyTab == "Object") "Transform" else activePropertyTab, color = foreground, fontSize = 10.sp)
+                        Divider(color = line, modifier = Modifier.padding(vertical = 5.dp))
+                        listOf("Location", "Rotation", "Scale").forEach { group ->
+                            Text(group, color = foreground, fontSize = 9.sp, fontWeight = FontWeight.Medium)
+                            listOf("X", "Y", "Z").forEach { axis ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(axis, color = muted, fontSize = 8.sp, modifier = Modifier.width(16.dp))
+                                    Text(if (group == "Scale") "1.000" else if (group == "Rotation") "0°" else "0 m",
+                                        color = foreground, fontSize = 8.sp, modifier = Modifier.weight(1f).background(DarkPanelAlt, RoundedCornerShape(2.dp)).padding(horizontal = 5.dp, vertical = 4.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(5.dp))
+                        }
+                        Text(nativeMeshStatus, color = BlenderOrange, fontSize = 7.sp)
+                    }
+                }
             }
         }
-
-        Row(
-            Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Selected: $selectedObject  ·  Tool: $activeTool", color = muted, fontSize = 8.sp)
-            Spacer(Modifier.weight(1f))
-            Text(nativeMeshStatus, color = muted, fontSize = 8.sp, maxLines = 1)
+        Row(Modifier.fillMaxWidth().height(19.dp).background(DarkPanel).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Ready", color = muted, fontSize = 8.sp)
+            Spacer(Modifier.weight(1f)); Text("$projectName  ·  Zei3D 0.1.0", color = muted, fontSize = 8.sp)
         }
     }
 }
