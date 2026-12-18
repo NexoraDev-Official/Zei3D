@@ -313,7 +313,7 @@ class MainActivity:ComponentActivity(){
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Spacer(Modifier.width(9.dp))
-                    Column(Modifier.width(50.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Column(Modifier.width(42.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
@@ -363,12 +363,12 @@ class MainActivity:ComponentActivity(){
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(42.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
+                Row(Modifier.fillMaxWidth().height(38.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
                     ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.undo())sync("Undo")}.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.redo())sync("Redo")}.padding(3.dp));Spacer(Modifier.width(8.dp));Text("Playback",color=fg,fontSize=8.sp);Spacer(Modifier.width(8.dp));Text("Keying",color=muted,fontSize=8.sp);Spacer(Modifier.width(8.dp));ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.padding(3.dp));Spacer(Modifier.width(8.dp));Text("◀  ◀◀  ▶  ▶▶  ▶",color=fg,fontSize=9.sp);Spacer(Modifier.width(10.dp));Text("1",color=fg,fontSize=9.sp);Spacer(Modifier.width(8.dp));Text("Start 1    End 250",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text(status,color=BlenderOrange,fontSize=8.sp)
                 }
             }
             if(showOutliner||showProperties){
-                Column(Modifier.fillMaxWidth(.19f).fillMaxHeight().padding(start=2.dp)){
+                Column(Modifier.fillMaxWidth(.25f).fillMaxHeight().padding(start=2.dp)){
                     if(showOutliner){
                     Column(Modifier.weight(if(showProperties) .38f else 1f).fillMaxWidth().zeiPanel()){
                         Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=13.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(3.dp))}
