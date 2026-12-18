@@ -82,7 +82,7 @@ private class SceneRenderer : GLSurfaceView.Renderer {
     private var height = 1
 
     override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
-        GLES20.glClearColor(0.125f, 0.125f, 0.125f, 1f)
+        GLES20.glClearColor(0.22f, 0.22f, 0.22f, 1f)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_CULL_FACE)
         val vertexShader = compile(GLES20.GL_VERTEX_SHADER,
@@ -136,7 +136,7 @@ private class SceneRenderer : GLSurfaceView.Renderer {
         GLES20.glUseProgram(program)
         GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
         GLES20.glEnableVertexAttribArray(positionHandle)
-        drawLines(gridVertices, 0.28f, 0.29f, 0.30f, 1f)
+        drawLines(gridVertices, 0.39f, 0.39f, 0.39f, 1f)
         drawLines(floatArrayOf(-10f,0f,0f,10f,0f,0f), 0.85f,0.22f,0.20f,1f)
         drawLines(floatArrayOf(0f,0f,-10f,0f,0f,10f), 0.20f,0.55f,0.30f,1f)
         drawLines(floatArrayOf(0f,-10f,0f,0f,10f,0f), 0.20f,0.42f,0.95f,1f)
