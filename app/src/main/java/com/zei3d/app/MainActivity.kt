@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -64,7 +65,7 @@ class MainActivity:ComponentActivity(){
 @Composable private fun HomeScreen(dark:Boolean,toggle:()->Unit,open:()->Unit){
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
     Column(Modifier.fillMaxSize().padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.0",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
+        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.2",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
         Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
         Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{open()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
     }
@@ -135,7 +136,7 @@ class MainActivity:ComponentActivity(){
                     })
                 }
             }
-            Text("Render",color=muted,fontSize=9.sp,modifier=Modifier.padding(6.dp));Spacer(Modifier.weight(1f))
+            Text("Render",color=muted,fontSize=10.sp,modifier=Modifier.padding(6.dp));Text("Window",color=muted,fontSize=10.sp,modifier=Modifier.padding(6.dp));Text("Help",color=muted,fontSize=10.sp,modifier=Modifier.padding(6.dp));Spacer(Modifier.weight(1f))
             listOf("Layout","Modeling","Sculpting","UV Editing").forEach{w->Text(w,color=if(workspace==w)fg else muted,fontSize=8.sp,modifier=Modifier.clickable{workspace=w}.background(if(workspace==w)alt else Color.Transparent).padding(horizontal=6.dp,vertical=7.dp))}
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(top=2.dp)){
@@ -153,7 +154,12 @@ class MainActivity:ComponentActivity(){
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
                         AndroidView(factory={ctx->ZeiViewport(ctx).also{view->viewport=view;view.setScene(objects,selectedId);view.setTool(activeTool);view.setInteractionCallbacks({id->scene.select(id);sync(if(id==null)"Selection cleared" else "Object selected")},{id,axis,amount,_unused->scene.updateObject(id){o->when(activeTool){"Move"->when(axis){"X"->o.location.x+=amount;"Y"->o.location.y+=amount;"Z"->o.location.z+=amount};"Rotate"->when(axis){"X"->o.rotation.x+=amount*90f;"Y"->o.rotation.y+=amount*90f;"Z"->o.rotation.z+=amount*90f};"Scale"->{val factor=(1f+amount).coerceIn(.05f,4f);when(axis){"X"->o.scale.x*=factor;"Y"->o.scale.y*=factor;"Z"->o.scale.z*=factor}}}};sync("Transform $activeTool · $axis")})}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
-                        Text("User Perspective · Collection | ${active?.name?: "No Selection"}",color=Color.White.copy(alpha=.85f),fontSize=9.sp,modifier=Modifier.align(Alignment.TopStart).padding(8.dp))
+                        Text("User Perspective\\n(1) Collection | ${active?.name?: \"No Selection\"}",color=Color.White.copy(alpha=.88f),fontSize=10.sp,lineHeight=14.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp))
+                        Row(Modifier.align(Alignment.TopEnd).padding(10.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically){
+                            listOf("X" to Color(0xFFE05A57),"Y" to Color(0xFF8BC34A),"Z" to Color(0xFF4388E8)).forEach{(axis,tint)->
+                                Box(Modifier.size(27.dp).background(tint.copy(alpha=.22f),CircleShape).border(1.dp,tint,CircleShape).clickable{viewport?.orientToAxis(axis)},contentAlignment=Alignment.Center){Text(axis,color=tint,fontSize=11.sp,fontWeight=FontWeight.Bold)}
+                            }
+                        }
                     }
                 }
                 Row(Modifier.fillMaxWidth().height(42.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
@@ -162,7 +168,7 @@ class MainActivity:ComponentActivity(){
             }
             Column(Modifier.fillMaxWidth(.19f).fillMaxHeight().padding(start=2.dp)){
                 Column(Modifier.weight(.38f).fillMaxWidth().zeiPanel()){
-                    Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("+",color=BlenderOrange,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))}
+                    Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=13.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(3.dp))}
                     Divider(color=muted.copy(alpha=.25f))
                     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=3.dp)){
                         Text("▾  Scene Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(5.dp))
@@ -194,6 +200,6 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.0",color=muted,fontSize=8.sp)}
+        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.2",color=muted,fontSize=8.sp)}
     }
 }
