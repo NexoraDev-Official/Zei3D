@@ -21,8 +21,8 @@ kotlinOptions {
         applicationId = "com.zei3d.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.2.10"
+        versionCode = 14
+        versionName = "0.2.11"
 
         externalNativeBuild {
             cmake {
