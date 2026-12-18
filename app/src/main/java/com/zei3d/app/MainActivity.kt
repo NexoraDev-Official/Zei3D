@@ -140,7 +140,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
                         listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
-                        AndroidView(factory={ctx->ZeiViewport(ctx).also{viewport=it;it.setScene(objects,selectedId);it.setTool(activeTool)}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
+                        AndroidView(factory={ctx->ZeiViewport(ctx).also{view->viewport=view;view.setScene(objects,selectedId);view.setTool(activeTool);view.setInteractionCallbacks({id->scene.select(id);sync(if(id==null)"Selection cleared" else "Object selected")},{id,dx,dy->scene.updateObject(id){o->when(activeTool){"Move"->{o.location.x+=dx;o.location.y+=dy};"Rotate"->{o.rotation.z+=dx*45f;o.rotation.x+=dy*45f};"Scale"->{val s=(1f+dx-dy).coerceIn(.05f,4f);o.scale.x*=s;o.scale.y*=s;o.scale.z*=s}}};sync("Transform applied")})}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
                         Text("User Perspective · Collection | ${active?.name?: "No Selection"}",color=Color.White.copy(alpha=.85f),fontSize=9.sp,modifier=Modifier.align(Alignment.TopStart).padding(8.dp))
                     }
                 }
@@ -149,10 +149,10 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
                     listOf("Extrude","Inset","Bevel","Loop Cut","Knife").forEach{Text(it,color=muted,fontSize=8.sp,modifier=Modifier.clickable{status=if(editMode)"$it is not implemented in this engine yet" else "Switch to Edit Mode first"}.padding(horizontal=6.dp,vertical=6.dp))}
                 }
                 Row(Modifier.fillMaxWidth().height(27.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
-                    Text("Playback",color=fg,fontSize=8.sp);Spacer(Modifier.width(12.dp));Text("Timeline · frame 1",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text(status,color=BlenderOrange,fontSize=8.sp)
+                    ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.undo())sync("Undo")}.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.redo())sync("Redo")}.padding(3.dp));Spacer(Modifier.width(8.dp));Text("Timeline",color=fg,fontSize=8.sp);Spacer(Modifier.width(8.dp));Text("Start 1",color=muted,fontSize=8.sp);Spacer(Modifier.width(8.dp));Text("End 250",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text(status,color=BlenderOrange,fontSize=8.sp)
                 }
             }
-            Column(Modifier.width(185.dp).fillMaxHeight().padding(start=2.dp)){
+            Column(Modifier.fillMaxWidth(.30f).fillMaxHeight().padding(start=2.dp)){
                 Column(Modifier.weight(.38f).fillMaxWidth().zeiPanel()){
                     Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("+",color=BlenderOrange,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))}
                     Divider(color=muted.copy(alpha=.25f))
