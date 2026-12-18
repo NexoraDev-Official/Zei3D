@@ -86,6 +86,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
     val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->if(uri!=null)runCatching{context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(savedPayload)};status="Project saved"} .onFailure{status="Save failed: ${it.message}" }}
     val openLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->if(uri!=null)runCatching{val data=context.contentResolver.openInputStream(uri)!!.bufferedReader().use{it.readText()};scene.load(data);sync("Project opened")} .onFailure{status="Open failed: ${it.message}"}}
     LaunchedEffect(revision,selectedId,viewport){viewport?.setScene(objects,selectedId)}
+    LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
         Row(Modifier.fillMaxWidth().height(29.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
@@ -139,7 +140,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
                         listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
-                        AndroidView(factory={ctx->ZeiViewport(ctx).also{viewport=it;it.setScene(objects,selectedId)}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId)})
+                        AndroidView(factory={ctx->ZeiViewport(ctx).also{viewport=it;it.setScene(objects,selectedId);it.setTool(activeTool)}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId);it.setTool(activeTool)})
                         Text("User Perspective · Collection | ${active?.name?: "No Selection"}",color=Color.White.copy(alpha=.85f),fontSize=9.sp,modifier=Modifier.align(Alignment.TopStart).padding(8.dp))
                     }
                 }
