@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -15,6 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,6 +30,28 @@ private val DarkPanelAlt = Color(0xFF353535)
 private val LightBg = Color(0xFFD6D6D6)
 private val LightPanel = Color(0xFFFFFFFF)
 private val LightPanelAlt = Color(0xFFE5E5E5)
+
+private fun Modifier.zeiPanel(): Modifier = this
+    .drawBehind {
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = listOf(Color(0xFF303030), Color(0xFF292929), Color(0xFF323232)),
+                start = Offset(0f, 0f),
+                end = Offset(size.width, size.height)
+            )
+        )
+        var x = -size.height
+        while (x < size.width) {
+            drawLine(
+                color = Color.White.copy(alpha = 0.018f),
+                start = Offset(x, 0f),
+                end = Offset(x + size.height, size.height),
+                strokeWidth = 1f
+            )
+            x += 12f
+        }
+    }
+    .border(1.dp, Color(0xFF414141))
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -167,7 +192,7 @@ private fun WorkspaceScreen(
     val modelingTools = listOf("Add Cube", "Add UV Sphere", "Add Cylinder", "Add Plane", "Extrude", "Inset", "Bevel", "Loop Cut", "Knife", "Boolean")
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().background(DarkBg).padding(2.dp)) {
-        Row(Modifier.fillMaxWidth().height(27.dp).background(DarkPanel).padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(27.dp).zeiPanel().padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             ZeiIcon("cube", tint = BlenderOrange, size = 18.dp)
             Box {
                 Text("File", color = foreground, fontSize = 10.sp, modifier = Modifier.clickable { showFileMenu = true }.padding(horizontal = 7.dp, vertical = 5.dp))
@@ -192,7 +217,7 @@ private fun WorkspaceScreen(
 
         Row(Modifier.weight(1f).fillMaxWidth().padding(top = 2.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Row(Modifier.fillMaxWidth().height(29.dp).background(DarkPanel).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().height(29.dp).zeiPanel().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (editMode == "Object Mode") "◧  Object Mode  ▾" else "◧  Edit Mode  ▾", color = foreground, fontSize = 9.sp,
                         modifier = Modifier.clickable { editMode = if (editMode == "Object Mode") "Edit Mode" else "Object Mode" }.padding(horizontal = 4.dp, vertical = 5.dp))
                     listOf("View", "Select", "Add", "Object").forEach { item ->
@@ -231,7 +256,7 @@ private fun WorkspaceScreen(
                     }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Column(Modifier.width(52.dp).fillMaxHeight().background(DarkPanel).padding(horizontal = 4.dp, vertical = 4.dp),
+                    Column(Modifier.width(52.dp).fillMaxHeight().zeiPanel().padding(horizontal = 4.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         tools.forEach { tool ->
                             val active = activeTool == tool
@@ -257,13 +282,13 @@ private fun WorkspaceScreen(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(29.dp).background(DarkPanel).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().height(29.dp).zeiPanel().padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Modeling  ▾", color = BlenderOrange, fontSize = 9.sp, modifier = Modifier.clickable { showModelingMenu = true }.padding(end = 8.dp))
                     listOf("Extrude", "Inset", "Bevel", "Loop Cut", "Knife").forEach { item ->
                         Text(item, color = foreground, fontSize = 8.sp, modifier = Modifier.clickable { if (editMode == "Edit Mode") activeTool = item }.padding(horizontal = 5.dp, vertical = 5.dp))
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(48.dp).background(DarkPanel).padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().height(48.dp).zeiPanel().padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Playback  ▾", color = foreground, fontSize = 8.sp)
                     Text("  Keying  ▾", color = foreground, fontSize = 8.sp)
                     Spacer(Modifier.width(10.dp))
@@ -274,7 +299,7 @@ private fun WorkspaceScreen(
             }
 
             Column(Modifier.width(174.dp).fillMaxHeight().padding(start = 2.dp)) {
-                Column(Modifier.weight(0.36f).fillMaxWidth().background(DarkPanel)) {
+                Column(Modifier.weight(0.36f).fillMaxWidth().zeiPanel()) {
                     Row(Modifier.fillMaxWidth().height(29.dp).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Outliner", color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.weight(1f)); Text("⌕  ⋮", color = muted, fontSize = 13.sp)
@@ -288,7 +313,7 @@ private fun WorkspaceScreen(
                     }
                 }
                 Spacer(Modifier.height(2.dp))
-                Column(Modifier.weight(0.64f).fillMaxWidth().background(DarkPanel)) {
+                Column(Modifier.weight(0.64f).fillMaxWidth().zeiPanel()) {
                     Row(Modifier.fillMaxWidth().height(29.dp).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Properties", color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.weight(1f)); Text("⌕  ⋮", color = muted, fontSize = 12.sp)
@@ -348,7 +373,7 @@ private fun WorkspaceScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(19.dp).background(DarkPanel).padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(19.dp).zeiPanel().padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Ready  ·  Tap transform values to increase", color = muted, fontSize = 8.sp)
             Spacer(Modifier.weight(1f)); Text("$projectName  ·  Zei3D 0.2.0", color = muted, fontSize = 8.sp)
         }
