@@ -11,7 +11,7 @@ import kotlin.math.*
 
 class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = SceneRenderer()
-    private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f
+    private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f; private var panMode=false
     private var onSelect: ((String?) -> Unit)? = null
     private var onTransform: ((String, String, Float, Float) -> Unit)? = null
     fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform) }
@@ -29,7 +29,8 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
                         lastDistance=d
                     } else {
                         val dx=e.x-lastX; val dy=e.y-lastY
-                        if(sceneRenderer.isTransformTool()) sceneRenderer.dragTransform(dx,dy)
+                        if(panMode) sceneRenderer.panBy(dx,dy,height.toFloat())
+                        else if(sceneRenderer.isTransformTool()) sceneRenderer.dragTransform(dx,dy)
                         else sceneRenderer.orbitBy(dx*0.45f,dy*0.45f)
                     }
                     lastX=e.x; lastY=e.y; true
@@ -47,6 +48,9 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     fun setScene(objects:List<SceneObject>, activeId:String?) { val copy=objects.map{it.deepCopy()}; queueEvent{sceneRenderer.setScene(copy,activeId)} }
     fun setTool(tool:String) { queueEvent{sceneRenderer.setTool(tool)} }
     fun resetView(){queueEvent{sceneRenderer.resetView()}}
+    fun setPanMode(enabled:Boolean){panMode=enabled}
+    fun zoomStep(direction:Int){queueEvent{sceneRenderer.zoomBy(if(direction<0)1.2f else -1.2f)}}
+    fun toggleGrid(){queueEvent{sceneRenderer.toggleGrid()}}
     fun frameSelected(){queueEvent{sceneRenderer.frameSelected()}}
     fun orientToAxis(axis:String){queueEvent{sceneRenderer.orientToAxis(axis)}}
 }
@@ -56,6 +60,8 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     private var program=0; private var pos=0; private var color=0; private var mvpLoc=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val vp=FloatArray(16); private val model=FloatArray(16); private val mvp=FloatArray(16)
     @Volatile private var yaw=35f; @Volatile private var pitch=24f; @Volatile private var distance=7f
+    @Volatile private var targetX=0f; @Volatile private var targetY=0f; @Volatile private var targetZ=0f
+    @Volatile private var showGrid=true
     @Volatile private var objects:List<SceneObject> = emptyList()
     @Volatile private var activeId:String?=null
     @Volatile private var activeTool="Select"
@@ -145,13 +151,15 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     override fun onSurfaceChanged(gl:javax.microedition.khronos.opengles.GL10?,w:Int,h:Int){GLES20.glViewport(0,0,max(1,w),max(1,h));Matrix.perspectiveM(projection,0,45f,max(1,w).toFloat()/max(1,h),.1f,300f)}
     override fun onDrawFrame(gl:javax.microedition.khronos.opengles.GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        Matrix.setLookAtM(view,0,(distance*cos(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),(distance*sin(Math.toRadians(pitch.toDouble()))).toFloat(),(distance*sin(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),0f,0f,0f,0f,1f,0f)
+        Matrix.setLookAtM(view,0,targetX+(distance*cos(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),targetY+(distance*sin(Math.toRadians(pitch.toDouble()))).toFloat(),targetZ+(distance*sin(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),targetX,targetY,targetZ,0f,1f,0f)
         Matrix.multiplyMM(vp,0,projection,0,view,0); GLES20.glUseProgram(program); GLES20.glEnableVertexAttribArray(pos)
         Matrix.setIdentityM(model,0); GLES20.glUniformMatrix4fv(mvpLoc,1,false,vp,0)
-        drawLines(grid,.36f,.36f,.36f,1f)
-        drawLines(floatArrayOf(-20f,0f,0f,20f,0f,0f),.85f,.22f,.20f,1f)
-        drawLines(floatArrayOf(0f,0f,-20f,0f,0f,20f),.20f,.55f,.30f,1f)
-        drawLines(floatArrayOf(0f,-20f,0f,0f,20f,0f),.20f,.42f,.95f,1f)
+        if(showGrid){
+            drawLines(grid,.30f,.30f,.30f,1f)
+            drawLines(floatArrayOf(-20f,0f,0f,20f,0f,0f),.78f,.22f,.22f,1f)
+            drawLines(floatArrayOf(0f,0f,-20f,0f,0f,20f),.30f,.58f,.22f,1f)
+            drawLines(floatArrayOf(0f,-20f,0f,0f,20f,0f),.20f,.42f,.95f,1f)
+        }
         for(o in objects) if(o.visible) drawObject(o,o.id==activeId)
         objects.firstOrNull{it.id==activeId && it.visible}?.let { if(activeTool in listOf("Move","Rotate","Scale")) drawGizmo(it) }
         GLES20.glDisableVertexAttribArray(pos)
@@ -230,9 +238,11 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         }
         GLES20.glLineWidth(1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST)
     }
-    fun resetView(){yaw=35f;pitch=24f;distance=7f}
-    fun orientToAxis(axis:String){when(axis){"X"->{yaw=0f;pitch=0f};"Y"->{yaw=90f;pitch=89f};"Z"->{yaw=90f;pitch=0f}}}
-    fun frameSelected(){val o=objects.firstOrNull{it.id==activeId}?:return;distance=7f+max(o.scale.x,max(o.scale.y,o.scale.z))*2.5f}
+    fun resetView(){yaw=35f;pitch=24f;distance=7f;targetX=0f;targetY=0f;targetZ=0f}
+    fun orientToAxis(axis:String){when(axis){"X"->{yaw=0f;pitch=0f};"Y"->{yaw=90f;pitch=0f};"Z"->{yaw=0f;pitch=89f}}}
+    fun frameSelected(){val o=objects.firstOrNull{it.id==activeId}?:return;targetX=o.location.x;targetY=o.location.y;targetZ=o.location.z;distance=4f+max(o.scale.x,max(o.scale.y,o.scale.z))*3f}
     fun orbitBy(dx:Float,dy:Float){yaw=(yaw+dx)%360f;pitch=(pitch+dy).coerceIn(-85f,85f)}
+    fun panBy(dx:Float,dy:Float,height:Float){val scale=distance/max(1f,height)*1.7f;val yr=Math.toRadians(yaw.toDouble());targetX+=((-cos(yr)*dx+sin(yr)*dy)*scale).toFloat();targetZ+=((-sin(yr)*dx-cos(yr)*dy)*scale).toFloat();targetY+=(dy*scale*.55f)}
+    fun toggleGrid(){showGrid=!showGrid}
     fun zoomBy(v:Float){distance=(distance+v).coerceIn(2f,120f)}
 }
