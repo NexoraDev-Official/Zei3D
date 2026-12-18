@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -181,7 +182,7 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
-        Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF242424),RoundedCornerShape(3.dp)).border(1.dp,Color(0xFF171717),RoundedCornerShape(3.dp)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
@@ -256,20 +257,17 @@ class MainActivity:ComponentActivity(){
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(top=2.dp)){
             Column(Modifier.weight(1f).fillMaxHeight()){
-                Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
+                Row(Modifier.fillMaxWidth().height(38.dp).zeiPanel().horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{editMode=!editMode;status=if(!editMode)"Edit Mode · Mesh tools ready" else "Object Mode"}.padding(horizontal=6.dp,vertical=5.dp)){ZeiIcon(if(editMode)"blueprint" else "cube",tint=BlenderOrange,size=14.dp);Spacer(Modifier.width(4.dp));Text(if(editMode)"Edit Mode" else "Object Mode",color=fg,fontSize=9.sp);Text(" ▾",color=muted,fontSize=8.sp)}
                     Box{Text("View",color=fg,fontSize=10.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
                     Box{Text("Select   Add",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label,color=fg)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
-                    Box{Text("Object ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showObject=true}.padding(6.dp));DropdownMenu(showObject,{showObject=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){DropdownMenuItem(text={Text("Duplicate",color=fg)},onClick={scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}});DropdownMenuItem(text={Text("Delete",color=fg)},onClick={if(scene.deleteActive())sync("Object deleted")else status="No active object"})}}
-                    Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=17.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(5.dp));ZeiIcon("blueprint",tint=fg,size=17.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(5.dp))
-                }
-                Row(Modifier.fillMaxWidth().height(36.dp).zeiPanel().padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                    Box{Text("Object ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showObject=true}.padding(6.dp));DropdownMenu(showObject,{showObject=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp))){DropdownMenuItem(text={Text("Duplicate",color=fg)},onClick={scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"};showObject=false});DropdownMenuItem(text={Text("Delete",color=fg)},onClick={if(scene.deleteActive())sync("Object deleted")else status="No active object";showObject=false})}}
+                    Divider(Modifier.height(20.dp).width(1.dp),color=muted.copy(alpha=.4f))
                     if(editMode){
                         listOf("Vertex","Edge","Face").forEach{label->
                             val mode=when(label){"Vertex"->MeshElementMode.VERTEX;"Edge"->MeshElementMode.EDGE;else->MeshElementMode.FACE}
                             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.background(if(meshMode==mode)BlenderOrange.copy(alpha=.15f) else Color.Transparent,RoundedCornerShape(3.dp)).clickable{meshMode=mode;editableMesh=editableMesh.deepCopy().also{it.elementMode=mode};viewport?.setEditableMesh(editableMesh,mode)}.padding(horizontal=5.dp,vertical=5.dp)){
-                                ZeiIcon(when(label){"Vertex"->"cursor";"Edge"->"move";else->"cube"},tint=if(meshMode==mode)BlenderOrange else fg,size=13.dp)
-                                Spacer(Modifier.width(3.dp));Text(label,color=if(meshMode==mode)BlenderOrange else fg,fontSize=8.sp)
+                                ZeiIcon(when(label){"Vertex"->"cursor";"Edge"->"move";else->"cube"},tint=if(meshMode==mode)BlenderOrange else fg,size=13.dp);Spacer(Modifier.width(3.dp));Text(label,color=if(meshMode==mode)BlenderOrange else fg,fontSize=8.sp)
                             }
                         }
                         Divider(Modifier.height(18.dp).width(1.dp),color=muted.copy(alpha=.4f))
@@ -287,29 +285,22 @@ class MainActivity:ComponentActivity(){
                                     else->applyMeshEdit("Vertices merged"){it.mergeSelectedVertices()}
                                 }
                             }.padding(horizontal=4.dp,vertical=5.dp)){
-                                ZeiIcon(when(label){"Extrude"->"extrude";"Subdivide"->"grid";else->"blueprint"},tint=if(label=="Extrude")BlenderOrange else fg,size=13.dp)
-                                Spacer(Modifier.width(3.dp));Text(label,color=if(label=="Extrude")BlenderOrange else fg,fontSize=8.sp)
+                                ZeiIcon(when(label){"Extrude"->"extrude";"Subdivide"->"grid";else->"blueprint"},tint=if(label=="Extrude")BlenderOrange else fg,size=13.dp);Spacer(Modifier.width(3.dp));Text(label,color=if(label=="Extrude")BlenderOrange else fg,fontSize=8.sp)
                             }
                         }
                     }else{
                         listOf("Select","Move","Rotate","Scale").forEach{tool->
-                            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f)else Color.Transparent,RoundedCornerShape(3.dp)).clickable{activeTool=tool;status="$tool tool selected"}.padding(horizontal=7.dp,vertical=6.dp)){
-                                ZeiIcon(when(tool){"Select"->"cursor";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=16.dp)
-                                Spacer(Modifier.width(4.dp));Text(tool,color=if(activeTool==tool)BlenderOrange else fg,fontSize=8.sp)
+                            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f)else Color.Transparent,RoundedCornerShape(3.dp)).clickable{activeTool=tool;status="$tool tool selected"}.padding(horizontal=6.dp,vertical=5.dp)){
+                                ZeiIcon(when(tool){"Select"->"cursor";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=15.dp);Spacer(Modifier.width(3.dp));Text(tool,color=if(activeTool==tool)BlenderOrange else fg,fontSize=8.sp)
                             }
                         }
                         Divider(Modifier.height(18.dp).width(1.dp),color=muted.copy(alpha=.4f))
-                        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}}.padding(horizontal=6.dp,vertical=5.dp)){
-                            ZeiIcon("cube",tint=fg,size=14.dp);Spacer(Modifier.width(3.dp));Text("Duplicate",color=fg,fontSize=8.sp)
-                        }
-                        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{if(scene.deleteActive())sync("Object deleted")else status="No active object"}.padding(horizontal=6.dp,vertical=5.dp)){
-                            ZeiIcon("layers",tint=fg,size=14.dp);Spacer(Modifier.width(3.dp));Text("Delete",color=fg,fontSize=8.sp)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{showAdd=true}.padding(horizontal=7.dp,vertical=5.dp)){
-                            ZeiIcon("plus",tint=BlenderOrange,size=15.dp);Spacer(Modifier.width(3.dp));Text("Add",color=BlenderOrange,fontSize=8.sp)
-                        }
+                        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}}.padding(horizontal=5.dp,vertical=5.dp)){ZeiIcon("cube",tint=fg,size=14.dp);Spacer(Modifier.width(3.dp));Text("Duplicate",color=fg,fontSize=8.sp)}
+                        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{if(scene.deleteActive())sync("Object deleted")else status="No active object"}.padding(horizontal=5.dp,vertical=5.dp)){ZeiIcon("layers",tint=fg,size=14.dp);Spacer(Modifier.width(3.dp));Text("Delete",color=fg,fontSize=8.sp)}
                     }
+                    Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{showAdd=true}.padding(horizontal=6.dp,vertical=5.dp)){ZeiIcon("plus",tint=BlenderOrange,size=15.dp);Spacer(Modifier.width(3.dp));Text("Add",color=BlenderOrange,fontSize=8.sp)}
+                    ZeiIcon("plus",tint=BlenderOrange,size=16.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))
+                    ZeiIcon("blueprint",tint=fg,size=16.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(4.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Spacer(Modifier.width(9.dp))
