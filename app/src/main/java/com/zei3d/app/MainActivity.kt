@@ -52,9 +52,9 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
 @Composable private fun HomeScreen(dark:Boolean,toggle:()->Unit,open:()->Unit){
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
     Column(Modifier.fillMaxSize().padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.0",color=muted,fontSize=10.sp)};Text(if(dark)"☼" else "☾",color=fg,modifier=Modifier.clickable{toggle()}.padding(12.dp))}
+        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.0",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
         Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
-        Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{open()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){Text("＋",color=BlenderOrange,fontSize=25.sp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
+        Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{open()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
     }
 }
 
@@ -132,11 +132,11 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
                     Box{Text("View ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
                     Box{Text("Add ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false}){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
                     Box{Text("Object ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showObject=true}.padding(6.dp));DropdownMenu(showObject,{showObject=false}){DropdownMenuItem(text={Text("Duplicate")},onClick={scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}});DropdownMenuItem(text={Text("Delete")},onClick={if(scene.deleteActive())sync("Object deleted")else status="No active object"})}}
-                    Spacer(Modifier.weight(1f));Text("⊕",color=BlenderOrange,fontSize=14.sp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(5.dp));Text("⌖",color=fg,fontSize=14.sp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(5.dp))
+                    Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=17.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(5.dp));ZeiIcon("blueprint",tint=fg,size=17.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(5.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Column(Modifier.width(43.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                        listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Text(when(tool){"Select"->"↖";"Cursor"->"⊕";"Move"->"✣";"Rotate"->"⟳";else->"⛶"},color=if(activeTool==tool)BlenderOrange else fg,fontSize=21.sp,modifier=Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp))}
+                        listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
                         AndroidView(factory={ctx->ZeiViewport(ctx).also{viewport=it;it.setScene(objects,selectedId)}},modifier=Modifier.fillMaxSize(),update={it.setScene(objects,selectedId)})
@@ -159,7 +159,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
                         Text("▾  Scene Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(5.dp))
                         Text("   ▾  Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(start=7.dp,bottom=3.dp))
                         objects.forEach{o->Row(Modifier.fillMaxWidth().background(if(o.id==selectedId)Color(0xFF365B91)else Color.Transparent).clickable{scene.select(o.id);sync("Selected ${o.name}")}.padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
-                            Text(if(o.visible)"◈" else "◌",color=if(o.id==selectedId)Color.White else muted,fontSize=10.sp);Text(o.name,color=if(o.id==selectedId)Color.White else fg,fontSize=9.sp,modifier=Modifier.weight(1f));Text(if(o.visible)"◉" else "○",color=muted,fontSize=9.sp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")})
+                            ZeiIcon("cube",tint=if(o.id==selectedId)Color.White else muted,size=13.dp);Text(o.name,color=if(o.id==selectedId)Color.White else fg,fontSize=9.sp,modifier=Modifier.weight(1f));ZeiIcon(if(o.visible)"layers" else "blueprint",tint=muted,size=13.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")})
                         }}
                     }
                 }
@@ -168,7 +168,7 @@ class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:
                     Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Properties",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)}
                     Divider(color=muted.copy(alpha=.25f))
                     Row(Modifier.weight(1f)){
-                        Column(Modifier.width(29.dp).fillMaxHeight().zeiPanel(),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Text(when(tab){"Object"->"▣";"Modifier"->"🔧";"Render"->"◉";else->"•"},color=if(propertyTab==tab)BlenderOrange else muted,fontSize=14.sp,modifier=Modifier.fillMaxWidth().clickable{propertyTab=tab}.padding(vertical=7.dp))}}
+                        Column(Modifier.width(29.dp).fillMaxHeight().zeiPanel(),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().clickable{propertyTab=tab}.padding(vertical=7.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"settings";"Render"->"camera";"Output"->"save";"World"->"sun";"Object"->"cube";"Modifier"->"layers";else->"blueprint"},tint=if(propertyTab==tab)BlenderOrange else muted,size=16.dp)}}}
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(6.dp)){
                             Text(active?.name?:"No object selected",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                             if(active!=null&&propertyTab=="Object"){
