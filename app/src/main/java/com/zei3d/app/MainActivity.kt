@@ -39,8 +39,9 @@ private val DarkPanelAlt=Color(0xFF3A3A3A)
 private val LightBg=Color(0xFFD6D6D6)
 private val LightPanel=Color(0xFFFFFFFF)
 private val LightPanelAlt=Color(0xFFE5E5E5)
-private fun Modifier.zeiPanel():Modifier=this.drawBehind{
-    drawRect(Brush.linearGradient(listOf(Color(0xFF555555),Color(0xFF383838),Color(0xFF242424),Color(0xFF3B3B3B)),Offset.Zero,Offset(size.width,size.height)))
+private fun Modifier.zeiPanel(dark:Boolean=true):Modifier=this.drawBehind{
+    val panelColors=if(dark) listOf(Color(0xFF555555),Color(0xFF383838),Color(0xFF242424),Color(0xFF3B3B3B)) else listOf(Color(0xFFFFFFFF),Color(0xFFF0F0F0),Color(0xFFE1E1E1),Color(0xFFF5F5F5))
+    drawRect(Brush.linearGradient(panelColors,Offset.Zero,Offset(size.width,size.height)))
     var x=-size.height
     while(x<size.width){drawLine(Color.White.copy(alpha=.025f),Offset(x,0f),Offset(x+size.height,size.height),1f);x+=14f}
     // Subtle raised bevel: lit top/left edges and recessed bottom/right edges.
@@ -48,7 +49,7 @@ private fun Modifier.zeiPanel():Modifier=this.drawBehind{
     drawLine(Color.White.copy(alpha=.10f),Offset(1f,0f),Offset(1f,size.height),1.2f)
     drawLine(Color.Black.copy(alpha=.65f),Offset(0f,size.height-1f),Offset(size.width,size.height-1f),1.6f)
     drawLine(Color.Black.copy(alpha=.45f),Offset(size.width-1f,0f),Offset(size.width-1f,size.height),1.4f)
-}.border(1.dp,Color(0xFF181818))
+}.border(1.dp,if(dark)Color(0xFF181818) else Color(0xFFB8B8B8))
 
 
 private data class HomeProject(val name:String,val file:File)
@@ -186,8 +187,9 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(revision,selectedId,viewport){viewport?.setScene(objects,selectedId)}
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
+    LaunchedEffect(dark,viewport){viewport?.setLightTheme(!dark)}
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(horizontal=8.dp,vertical=6.dp).padding(2.dp)){
-        Row(Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF242424),RoundedCornerShape(3.dp)).border(1.dp,Color(0xFF171717),RoundedCornerShape(3.dp)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.fillMaxWidth().height(34.dp).background(if(dark)Color(0xFF242424) else Color(0xFFE3E3E3),RoundedCornerShape(3.dp)).border(1.dp,if(dark)Color(0xFF171717) else Color(0xFFB8B8B8),RoundedCornerShape(3.dp)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
@@ -269,7 +271,7 @@ class MainActivity:ComponentActivity(){
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(top=2.dp)){
             Column(Modifier.weight(1f).fillMaxHeight()){
-                Row(Modifier.fillMaxWidth().height(38.dp).zeiPanel().horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                Row(Modifier.fillMaxWidth().height(38.dp).zeiPanel(dark).horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{editMode=!editMode;status=if(!editMode)"Edit Mode · Mesh tools ready" else "Object Mode"}.padding(horizontal=6.dp,vertical=5.dp)){ZeiIcon(if(editMode)"blueprint" else "cube",tint=BlenderOrange,size=14.dp);Spacer(Modifier.width(4.dp));Text(if(editMode)"Edit Mode" else "Object Mode",color=fg,fontSize=9.sp);Text(" ▾",color=muted,fontSize=8.sp)}
                     Box{Text("View",color=fg,fontSize=10.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
                     Box{Text("Select   Add",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label,color=fg)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
