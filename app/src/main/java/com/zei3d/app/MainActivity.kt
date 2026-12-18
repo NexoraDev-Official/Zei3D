@@ -86,7 +86,16 @@ class MainActivity:ComponentActivity(){
     val projects=remember(refresh){listHomeProjects(context)}
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.11",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
+        Row(verticalAlignment=Alignment.CenterVertically){
+            Box(Modifier.weight(1f).height(58.dp),contentAlignment=Alignment.CenterStart){
+                ZeiIcon("cube",tint=BlenderOrange.copy(alpha=if(dark).13f else .10f),size=58.dp,modifier=Modifier.align(Alignment.CenterEnd).padding(end=22.dp))
+                Column(Modifier.padding(start=2.dp)){
+                    Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold)
+                    Text("3D MODELING WORKSPACE · 0.2.11",color=muted,fontSize=10.sp)
+                }
+            }
+            ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))
+        }
         Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
         Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{openNew()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
         Spacer(Modifier.height(8.dp))
