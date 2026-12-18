@@ -43,6 +43,7 @@ fun ZeiIcon(
         "search" -> R.drawable.ic_search
         "grid" -> R.drawable.ic_grid
         "blueprint" -> R.drawable.ic_blueprint
+        "knife" -> R.drawable.ic_knife
         else -> R.drawable.ic_cube
     }
 
