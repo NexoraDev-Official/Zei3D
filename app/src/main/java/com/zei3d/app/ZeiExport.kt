@@ -37,17 +37,17 @@ private fun primitiveMesh(o:SceneObject):ExportMesh {
     }
     return ExportMesh(transformed,f)
 }
-private fun exportObj(objects:List<SceneObject>):String {
+fun exportObj(objects:List<SceneObject>):String {
     val out=StringBuilder("# Zei3D Wavefront OBJ\n");var offset=1
     objects.filter{it.visible}.forEach{o->val m=primitiveMesh(o);out.append("o ").append(o.name.replace(Regex("[^A-Za-z0-9_ -]"),"_")).append('\n');m.vertices.forEach{out.append("v ").append(it[0]).append(' ').append(it[1]).append(' ').append(it[2]).append('\n')};m.faces.forEach{f->out.append("f ").append(f.joinToString(" "){(it+offset).toString()}).append('\n')};offset+=m.vertices.size}
     return out.toString()
 }
-private fun exportStl(objects:List<SceneObject>):String {
+fun exportStl(objects:List<SceneObject>):String {
     val out=StringBuilder("solid Zei3D\n")
     objects.filter{it.visible}.forEach{o->val m=primitiveMesh(o);m.faces.forEach{f->val a=m.vertices[f[0]];val b=m.vertices[f[1]];val c=m.vertices[f[2]];val ux=b[0]-a[0];val uy=b[1]-a[1];val uz=b[2]-a[2];val vx=c[0]-a[0];val vy=c[1]-a[1];val vz=c[2]-a[2];var nx=uy*vz-uz*vy;var ny=uz*vx-ux*vz;var nz=ux*vy-uy*vx;val len=sqrt(nx*nx+ny*ny+nz*nz).coerceAtLeast(1e-8f);nx/=len;ny/=len;nz/=len;out.append(" facet normal $nx $ny $nz\n  outer loop\n");listOf(a,b,c).forEach{out.append("   vertex ${it[0]} ${it[1]} ${it[2]}\n")};out.append("  endloop\n endfacet\n")}}
     return out.append("endsolid Zei3D\n").toString()
 }
-private fun exportPly(objects:List<SceneObject>):String {
+fun exportPly(objects:List<SceneObject>):String {
     val meshes=objects.filter{it.visible}.map{primitiveMesh(it)};val count=meshes.sumOf{it.vertices.size};val faces=meshes.sumOf{it.faces.size}
     val out=StringBuilder("ply\nformat ascii 1.0\nelement vertex $count\nproperty float x\nproperty float y\nproperty float z\nelement face $faces\nproperty list uchar int vertex_indices\nend_header\n")
     meshes.forEach{m->m.vertices.forEach{out.append("${it[0]} ${it[1]} ${it[2]}\n")}}
@@ -55,7 +55,7 @@ private fun exportPly(objects:List<SceneObject>):String {
     return out.toString()
 }
 private fun xmlEscape(s:String)=s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;")
-private fun exportRobloxModel(objects:List<SceneObject>):String {
+fun exportRobloxModel(objects:List<SceneObject>):String {
     val out=StringBuilder("""<?xml version="1.0" encoding="utf-8"?>
 <roblox version="4">
 <Item class="Model" referent="RBX0"><Properties><string name="Name">Zei3D Model</string></Properties>
