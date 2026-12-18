@@ -289,11 +289,6 @@ class MainActivity:ComponentActivity(){
                             }
                         }
                     }else{
-                        listOf("Select","Move","Rotate","Scale").forEach{tool->
-                            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f)else Color.Transparent,RoundedCornerShape(3.dp)).clickable{activeTool=tool;status="$tool tool selected"}.padding(horizontal=6.dp,vertical=5.dp)){
-                                ZeiIcon(when(tool){"Select"->"cursor";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=15.dp);Spacer(Modifier.width(3.dp));Text(tool,color=if(activeTool==tool)BlenderOrange else fg,fontSize=8.sp)
-                            }
-                        }
                         Divider(Modifier.height(18.dp).width(1.dp),color=muted.copy(alpha=.4f))
                         Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}}.padding(horizontal=5.dp,vertical=5.dp)){ZeiIcon("cube",tint=fg,size=14.dp);Spacer(Modifier.width(3.dp));Text("Duplicate",color=fg,fontSize=8.sp)}
                         Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{if(scene.deleteActive())sync("Object deleted")else status="No active object"}.padding(horizontal=5.dp,vertical=5.dp)){ZeiIcon("layers",tint=fg,size=14.dp);Spacer(Modifier.width(3.dp));Text("Delete",color=fg,fontSize=8.sp)}
