@@ -80,15 +80,25 @@ class MainActivity:ComponentActivity(){
 @Composable private fun HomeScreen(dark:Boolean,refresh:Int,toggle:()->Unit,openNew:()->Unit,openSaved:(String)->Unit){
     val context=LocalContext.current
     val projects=remember(refresh){listHomeProjects(context)}
+    var openError by remember { mutableStateOf<String?>(null) }
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.mipmap.ic_launcher),contentDescription="Zei3D icon",modifier=Modifier.size(54.dp));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.8",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
         Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
         Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{openNew()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
+        openError?.let { message -> Surface(color=Color(0xFF512D28),shape=RoundedCornerShape(6.dp),modifier=Modifier.fillMaxWidth()){Text(message,color=Color(0xFFFFC1B5),fontSize=11.sp,modifier=Modifier.padding(10.dp))} }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment=Alignment.CenterVertically){Text("Your Projects",color=fg,fontSize=19.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("${projects.size} projects",color=muted,fontSize=10.sp)}
         if(projects.isEmpty()){Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(18.dp)){Text("No saved projects yet",color=fg,fontSize=13.sp,fontWeight=FontWeight.Medium);Text("Use File → Save and Close Project in the editor. Your projects will appear here.",color=muted,fontSize=11.sp)}}}
-        else projects.forEach{project->Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{runCatching{openSaved(project.file.readText())}}){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("cube",tint=BlenderOrange,size=22.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(project.name,color=fg,fontSize=14.sp,fontWeight=FontWeight.Medium);Text("Zei3D Project · ${project.file.length()/1024} KB",color=muted,fontSize=10.sp)};Text("Open  ›",color=BlenderOrange,fontSize=11.sp)}}}
+        else projects.forEach{project->Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{
+    runCatching {
+        val data=project.file.readText()
+        require(data.isNotBlank()) { "Project file is empty" }
+        ZeiScene().load(data)
+        openError=null
+        openSaved(data)
+    }.onFailure { openError="Could not open ${project.name}: ${it.message}" }
+}){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("cube",tint=BlenderOrange,size=22.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(project.name,color=fg,fontSize=14.sp,fontWeight=FontWeight.Medium);Text("Zei3D Project · ${project.file.length()/1024} KB",color=muted,fontSize=10.sp)};Text("Open  ›",color=BlenderOrange,fontSize=11.sp)}}}
     }
 }
 
@@ -316,11 +326,24 @@ class MainActivity:ComponentActivity(){
             confirmButton={TextButton(onClick={
                 runCatching {
                     val name=projectName.trim().ifBlank{"Untitled"}.replace(Regex("[^A-Za-z0-9 _-]"),"_")
-                    val file=File(projectFolder(context),"$name.zei3d")
-                    file.writeText(scene.serialize())
+                    val folder=projectFolder(context)
+                    val file=File(folder, "$name.zei3d")
+                    val temp=File(folder, ".$name.zei3d.tmp")
+                    val payload=scene.serialize()
+                    require(payload.isNotBlank()) { "Scene data is empty" }
+                    ZeiScene().load(payload)
+                    temp.writeText(payload)
+                    require(temp.length()>0L) { "Temporary save is empty" }
+                    if(file.exists() && !file.delete()) error("Could not replace old project")
+                    if(!temp.renameTo(file)) {
+                        file.writeText(temp.readText())
+                        require(file.length()>0L) { "Final project file is empty" }
+                        temp.delete()
+                    }
+                    ZeiScene().load(file.readText())
                     status="Saved $name"
                     showSaveCloseDialog=false
-                    onBack()
+                    onBack()     onBack()
                 }.onFailure { status="Save failed: ${it.message}" }
             }){Text("Save & Close",color=BlenderOrange)}},
             dismissButton={TextButton(onClick={showSaveCloseDialog=false}){Text("Cancel")}}
