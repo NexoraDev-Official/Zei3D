@@ -160,9 +160,12 @@ class ZeiScene {
     private fun restore(json: String) {
         val root=JSONObject(json)
         require(root.optString("format")=="zei3d-scene") { "Not a Zei3D scene file" }
-        val arr=root.optJSONArray("objects") ?: JSONArray()
+        val arr=root.optJSONArray("objects") ?: throw IllegalArgumentException("Project has no object list")
+        val restored=ArrayList<SceneObject>(arr.length())
+        for(i in 0 until arr.length()) restored.add(SceneObject.fromJson(arr.getJSONObject(i)))
+        val restoredActive=root.optString("activeId").takeIf { id -> restored.any { it.id==id } }
         objects.clear()
-        for(i in 0 until arr.length()) objects.add(SceneObject.fromJson(arr.getJSONObject(i)))
-        activeId=root.optString("activeId").takeIf { id -> objects.any { it.id==id } }
+        objects.addAll(restored)
+        activeId=restoredActive
     }
 }
