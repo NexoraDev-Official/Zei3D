@@ -256,19 +256,22 @@ private fun WorkspaceScreen(
                     }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    Column(Modifier.width(52.dp).fillMaxHeight().zeiPanel().padding(horizontal = 4.dp, vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        tools.forEach { tool ->
+                    Column(Modifier.width(46.dp).fillMaxHeight().zeiPanel().padding(horizontal = 3.dp, vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val railTools = listOf("Select", "Cursor", "Move", "Rotate", "Scale", "Transform", "Annotate", "Measure", "Add")
+                        railTools.forEach { tool ->
                             val active = activeTool == tool
-                            Column(Modifier.fillMaxWidth().background(if (active) BlenderOrange.copy(alpha = 0.24f) else Color.Transparent)
-                                .clickable { activeTool = tool }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                ZeiIcon(when (tool) { "Select" -> "cursor"; "Move" -> "move"; "Rotate" -> "rotate"; else -> "scale" },
-                                    tint = if (active) BlenderOrange else foreground, size = 19.dp)
-                                Text(tool, color = if (active) BlenderOrange else muted, fontSize = 7.sp)
+                            Box(Modifier.fillMaxWidth().height(39.dp)
+                                .background(if (active) BlenderOrange.copy(alpha = 0.22f) else Color.Transparent, RoundedCornerShape(3.dp))
+                                .border(if (active) 1.dp else 0.dp, if (active) BlenderOrange.copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(3.dp))
+                                .clickable { activeTool = tool }, contentAlignment = Alignment.Center) {
+                                ZeiIcon(when (tool) {
+                                    "Select" -> "cursor"; "Cursor" -> "target"; "Move" -> "move"; "Rotate" -> "rotate"
+                                    "Scale" -> "scale"; "Transform" -> "maximize"; "Annotate" -> "edit-3"
+                                    "Measure" -> "ruler"; else -> "plus-square"
+                                }, tint = if (active) BlenderOrange else foreground, size = 21.dp)
                             }
                         }
-                        Divider(color = line, modifier = Modifier.padding(vertical = 3.dp))
-                        listOf("extrude", "grid", "plus").forEach { ZeiIcon(it, tint = foreground, size = 18.dp, modifier = Modifier.padding(vertical = 5.dp)) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
                         AndroidView(factory = { context -> ZeiViewport(context).also { viewport = it } }, modifier = Modifier.fillMaxSize(), update = {})
@@ -319,13 +322,19 @@ private fun WorkspaceScreen(
                         Spacer(Modifier.weight(1f)); Text("⌕  ⋮", color = muted, fontSize = 12.sp)
                     }
                     Divider(color = line)
-                    Row(Modifier.fillMaxWidth().height(34.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        listOf("Tool", "Render", "Output", "World", "Object", "Modifier", "Data").forEach { tab ->
-                            Text(tab, color = if (activePropertyTab == tab) BlenderOrange else muted, fontSize = 8.sp,
-                                modifier = Modifier.clickable { activePropertyTab = tab }.padding(horizontal = 5.dp, vertical = 7.dp))
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        Column(Modifier.width(31.dp).fillMaxHeight().zeiPanel().padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            listOf("Tool", "Render", "Output", "World", "Object", "Modifier", "Data").forEach { tab ->
+                                Box(Modifier.fillMaxWidth().height(32.dp)
+                                    .background(if (activePropertyTab == tab) BlenderOrange.copy(alpha = 0.2f) else Color.Transparent)
+                                    .clickable { activePropertyTab = tab }, contentAlignment = Alignment.Center) {
+                                    ZeiIcon(when(tab) { "Tool" -> "wrench"; "Render" -> "camera"; "Output" -> "printer"; "World" -> "globe"; "Object" -> "box"; "Modifier" -> "sliders"; else -> "share-2" },
+                                        tint = if (activePropertyTab == tab) BlenderOrange else muted, size = 17.dp)
+                                }
+                            }
                         }
-                    }
-                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 7.dp, vertical = 4.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 7.dp, vertical = 4.dp)) {
                         Text(selectedObject, color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(7.dp))
                         Text(if (activePropertyTab == "Object") "Transform" else activePropertyTab, color = foreground, fontSize = 10.sp)
@@ -369,6 +378,7 @@ private fun WorkspaceScreen(
                             Spacer(Modifier.height(5.dp))
                         }
                         Text(nativeMeshStatus, color = BlenderOrange, fontSize = 7.sp)
+                        }
                     }
                 }
             }
