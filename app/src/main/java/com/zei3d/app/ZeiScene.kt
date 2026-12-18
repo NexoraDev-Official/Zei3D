@@ -52,6 +52,22 @@ class ZeiScene {
     @Synchronized fun snapshot() = objects.map { it.deepCopy() }
     @Synchronized fun active() = objects.firstOrNull { it.id == activeId }?.deepCopy()
     @Synchronized fun select(id: String?) { activeId = if(objects.any { it.id == id }) id else null }
+    @Synchronized fun find(id: String): SceneObject? = objects.firstOrNull { it.id == id }?.deepCopy()
+    @Synchronized fun renameActive(newName: String): Boolean {
+        val name = newName.trim()
+        if (name.isEmpty()) return false
+        val target = objects.firstOrNull { it.id == activeId } ?: return false
+        checkpoint(); target.name = name; return true
+    }
+    @Synchronized fun setVisibility(id: String, visible: Boolean): Boolean {
+        val target = objects.firstOrNull { it.id == id } ?: return false
+        if (target.visible == visible) return true
+        checkpoint(); target.visible = visible; return true
+    }
+    @Synchronized fun clear() {
+        if (objects.isEmpty()) return
+        checkpoint(); objects.clear(); activeId = null
+    }
 
     @Synchronized fun add(type: PrimitiveType, name: String = type.name.lowercase().replaceFirstChar { it.uppercase() }, record: Boolean = true): SceneObject {
         if(record) checkpoint()
@@ -77,6 +93,11 @@ class ZeiScene {
 
     @Synchronized fun updateActive(transform: (SceneObject)->Unit): Boolean {
         val target=objects.firstOrNull { it.id==activeId } ?: return false
+        checkpoint(); transform(target); return true
+    }
+
+    @Synchronized fun updateObject(id: String, transform: (SceneObject)->Unit): Boolean {
+        val target = objects.firstOrNull { it.id == id } ?: return false
         checkpoint(); transform(target); return true
     }
 
