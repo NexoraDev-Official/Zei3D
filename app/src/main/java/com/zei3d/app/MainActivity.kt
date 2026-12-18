@@ -243,7 +243,11 @@ class MainActivity:ComponentActivity(){
                             }
                         }
                         Divider(Modifier.height(18.dp).width(1.dp),color=muted.copy(alpha=.4f))
-                        listOf("Next","+Next","All").forEach{label->Text(label,color=fg,fontSize=8.sp,modifier=Modifier.clickable{when(label){"Next"->selectNextMeshElement(false);"+Next"->selectNextMeshElement(true);else->selectAllMeshElements()}}.padding(horizontal=4.dp,vertical=6.dp))}
+                        listOf("Next","+Next","All").forEach{label->
+                            Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.background(Color(0xFF292929),RoundedCornerShape(3.dp)).border(1.dp,Color(0xFF505050),RoundedCornerShape(3.dp)).clickable{when(label){"Next"->selectNextMeshElement(false);"+Next"->selectNextMeshElement(true);else->selectAllMeshElements()}}.padding(horizontal=5.dp,vertical=4.dp)){
+                                ZeiIcon(when(label){"Next"->"cursor";"+Next"->"plus";else->"grid"},tint=fg,size=12.dp);Spacer(Modifier.width(3.dp));Text(label,color=fg,fontSize=8.sp)
+                            }
+                        }
                         Divider(Modifier.height(18.dp).width(1.dp),color=muted.copy(alpha=.4f))
                         listOf("Extrude","Subdivide","Merge").forEach{label->
                             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{
