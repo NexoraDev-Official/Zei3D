@@ -111,6 +111,7 @@ class MainActivity:ComponentActivity(){
     var exportFileName by remember { mutableStateOf("Scene.obj") }
     var projectName by remember(initialProject) { mutableStateOf("Untitled") }
     var showSaveCloseDialog by remember { mutableStateOf(false) }
+    var showDiscardCloseDialog by remember { mutableStateOf(false) }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
     val fg=if(dark)Color(0xFFEAF3F4) else Color(0xFF20313A)
@@ -153,6 +154,10 @@ class MainActivity:ComponentActivity(){
                     })
                     DropdownMenuItem(text={Text("Save and Close Project",color=fg)}, onClick={
                         showSaveCloseDialog=true
+                        showFile=false
+                    })
+                    DropdownMenuItem(text={Text("Close Without Saving",color=fg)}, onClick={
+                        showDiscardCloseDialog=true
                         showFile=false
                     })
                     Divider()
@@ -279,6 +284,18 @@ class MainActivity:ComponentActivity(){
             }
         }
         Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.10",color=muted,fontSize=8.sp)}
+    }
+    if(showDiscardCloseDialog){
+        AlertDialog(
+            onDismissRequest={showDiscardCloseDialog=false},
+            title={Text("Close Without Saving?")},
+            text={Text("Unsaved changes in this session will be discarded. Saved projects will remain unchanged.")},
+            confirmButton={TextButton(onClick={
+                showDiscardCloseDialog=false
+                onBack()
+            }){Text("Discard & Close",color=BlenderOrange)}},
+            dismissButton={TextButton(onClick={showDiscardCloseDialog=false}){Text("Cancel")}}
+        )
     }
     if(showSaveCloseDialog){
         AlertDialog(
