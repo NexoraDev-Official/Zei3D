@@ -19,13 +19,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Teal = Color(0xFF32B8B0)
-private val DarkBg = Color(0xFF17232D)
-private val DarkPanel = Color(0xFF243541)
-private val DarkPanelAlt = Color(0xFF344956)
-private val LightBg = Color(0xFFEAF0F2)
+private val Teal = Color(0xFFF57900)
+private val DarkBg = Color(0xFF1D1D1D)
+private val DarkPanel = Color(0xFF282828)
+private val DarkPanelAlt = Color(0xFF303030)
+private val LightBg = Color(0xFFEAEAEA)
 private val LightPanel = Color(0xFFFFFFFF)
-private val LightPanelAlt = Color(0xFFDCE5E8)
+private val LightPanelAlt = Color(0xFFE0E0E0)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,14 +101,14 @@ private fun HomeScreen(
                 Text("Zei3D", color = Teal, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                 Text("3D MODELING WORKSPACE  ·  0.1.0", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
             }
-            Text(if (darkMode) "☀" else "☾", color = foreground, fontSize = 24.sp,
-                modifier = Modifier.clickable { onThemeToggle() }.padding(10.dp))
+            ZeiIcon(if (darkMode) "sun" else "moon", tint = foreground,
+                modifier = Modifier.clickable { onThemeToggle() }.padding(10.dp), size = 22.dp)
         }
         Spacer(Modifier.height(8.dp))
         Text("Create something.", color = foreground, fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
         Text("A touch-first 3D modeling workspace.", color = muted, fontSize = 12.sp)
-        ActionCard("＋", "New Project", "Start a new 3D scene", panel, foreground, onNewProject)
-        ActionCard("▱", "Open Project", "Project loading will be added in a later milestone", panel, foreground) { }
+        ActionCard("plus", "New Project", "Start a new 3D scene", panel, foreground, onNewProject)
+        ActionCard("folder-open", "Open Project", "Project loading will be added in a later milestone", panel, foreground) { }
         Spacer(Modifier.weight(1f))
         Text("Modeling engine first. Built for touch.", color = muted, fontSize = 11.sp)
     }
@@ -124,7 +124,7 @@ private fun ActionCard(
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, color = Teal, fontSize = 25.sp)
+            ZeiIcon(icon, tint = Teal, size = 25.dp)
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(title, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
@@ -147,7 +147,7 @@ private fun WorkspaceScreen(
 ) {
     var activeTool by remember { mutableStateOf("Select") }
     var editMode by remember { mutableStateOf("Object Mode") }
-    val viewport = if (darkMode) Color(0xFF1B2A34) else Color(0xFFDCE5E8)
+    val viewport = if (darkMode) Color(0xFF202020) else Color(0xFFE4E4E4)
     val line = muted.copy(alpha = 0.28f)
 
     Column(
@@ -160,9 +160,9 @@ private fun WorkspaceScreen(
             Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("‹", color = foreground, fontSize = 21.sp,
-                modifier = Modifier.clickable { onBack() }.padding(end = 8.dp))
-            Text("◈", color = Teal, fontSize = 17.sp)
+            ZeiIcon("arrow-left", tint = foreground,
+                modifier = Modifier.clickable { onBack() }.padding(end = 8.dp), size = 20.dp)
+            ZeiIcon("cube", tint = Teal, size = 17.dp)
             Text("  Zei3D", color = foreground, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text("  :  $projectName", color = foreground, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
@@ -197,8 +197,8 @@ private fun WorkspaceScreen(
                                 .clickable { activeTool = tool }.padding(horizontal = 7.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(when (tool) { "Select" -> "⌖"; "Move" -> "✥"; "Scale" -> "□"; else -> "⟳" },
-                                color = if (selected) Teal else foreground, fontSize = 15.sp)
+                            ZeiIcon(when (tool) { "Select" -> "cursor"; "Move" -> "move"; "Scale" -> "scale"; else -> "rotate" },
+                                tint = if (selected) Teal else foreground, size = 17.dp)
                             Text("  $tool", color = if (selected) Teal else foreground, fontSize = 9.sp)
                         }
                     }
