@@ -71,19 +71,42 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         val obj=objects.firstOrNull{it.id==activeId}?:return
         if(!isTransformTool())return
         val origin=project(obj.location.x,obj.location.y,obj.location.z,w,h)?:return
-        val axes=listOf("X" to floatArrayOf(1f,0f,0f),"Y" to floatArrayOf(0f,1f,0f),"Z" to floatArrayOf(0f,0f,1f))
         var bestDistance=Float.MAX_VALUE
-        for((axis,d) in axes){
-            val end=project(obj.location.x+d[0]*1.65f,obj.location.y+d[1]*1.65f,obj.location.z+d[2]*1.65f,w,h)?:continue
-            val vx=end.first-origin.first; val vy=end.second-origin.second
-            val len2=vx*vx+vy*vy
-            if(len2<1f)continue
-            val t=(((x-origin.first)*vx+(y-origin.second)*vy)/len2).coerceIn(0f,1f)
-            val px=origin.first+t*vx; val py=origin.second+t*vy
-            val dist=hypot(x-px,y-py)
-            if(dist<bestDistance){bestDistance=dist;gizmoAxis=axis;val len=sqrt(len2);axisScreenX=vx/len;axisScreenY=vy/len}
+        if(activeTool=="Rotate"){
+            val rings=listOf(
+                "X" to {a:Float->floatArrayOf(0f,cos(a)*.82f,sin(a)*.82f)},
+                "Y" to {a:Float->floatArrayOf(cos(a)*.82f,0f,sin(a)*.82f)},
+                "Z" to {a:Float->floatArrayOf(cos(a)*.82f,sin(a)*.82f,0f)}
+            )
+            for((axis,point) in rings){
+                var previous:Pair<Float,Float>?=null
+                for(i in 0..64){
+                    val a=(i/64f*2f*PI).toFloat()
+                    val p3=point(a)
+                    val p=project(obj.location.x+p3[0],obj.location.y+p3[1],obj.location.z+p3[2],w,h)?:continue
+                    if(previous!=null){
+                        val vx=p.first-previous.first;val vy=p.second-previous.second;val len2=vx*vx+vy*vy
+                        if(len2>0.5f){
+                            val t=(((x-previous.first)*vx+(y-previous.second)*vy)/len2).coerceIn(0f,1f)
+                            val dist=hypot(x-(previous.first+t*vx),y-(previous.second+t*vy))
+                            if(dist<bestDistance){bestDistance=dist;gizmoAxis=axis;val len=sqrt(len2);axisScreenX=vx/len;axisScreenY=vy/len}
+                        }
+                    }
+                    previous=p
+                }
+            }
+        }else{
+            val axes=listOf("X" to floatArrayOf(1f,0f,0f),"Y" to floatArrayOf(0f,1f,0f),"Z" to floatArrayOf(0f,0f,1f))
+            for((axis,d) in axes){
+                val end=project(obj.location.x+d[0]*1.65f,obj.location.y+d[1]*1.65f,obj.location.z+d[2]*1.65f,w,h)?:continue
+                val vx=end.first-origin.first;val vy=end.second-origin.second;val len2=vx*vx+vy*vy
+                if(len2<1f)continue
+                val t=(((x-origin.first)*vx+(y-origin.second)*vy)/len2).coerceIn(0f,1f)
+                val dist=hypot(x-(origin.first+t*vx),y-(origin.second+t*vy))
+                if(dist<bestDistance){bestDistance=dist;gizmoAxis=axis;val len=sqrt(len2);axisScreenX=vx/len;axisScreenY=vy/len}
+            }
         }
-        if(bestDistance>22f)gizmoAxis=null
+        if(bestDistance>if(activeTool=="Rotate")18f else 22f)gizmoAxis=null
     }
     private fun project(x:Float,y:Float,z:Float,w:Float,h:Float):Pair<Float,Float>?{
         val clip=FloatArray(4);Matrix.multiplyMV(clip,0,vp,0,floatArrayOf(x,y,z,1f),0)
