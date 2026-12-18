@@ -142,7 +142,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     }
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
         GLES20.glClearColor(.22f,.22f,.22f,1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glEnable(GLES20.GL_CULL_FACE)
-        val vs=compile(GLES20.GL_VERTEX_SHADER,"attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0);}")
+        val vs=compile(GLES20.GL_VERTEX_SHADER,"attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0); gl_PointSize=8.0;}")
         val fs=compile(GLES20.GL_FRAGMENT_SHADER,"precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}")
         program=GLES20.glCreateProgram(); GLES20.glAttachShader(program,vs); GLES20.glAttachShader(program,fs); GLES20.glLinkProgram(program)
         pos=GLES20.glGetAttribLocation(program,"aPosition"); color=GLES20.glGetUniformLocation(program,"uColor"); mvpLoc=GLES20.glGetUniformLocation(program,"uMvp")
@@ -201,16 +201,16 @@ private class SceneRenderer:GLSurfaceView.Renderer {
                 target.addAll(listOf(vertex.position.x,vertex.position.y,vertex.position.z))
             }
             if(points.isNotEmpty()){
-                GLES20.glPointSize(7f);GLES20.glUniform4f(color,.88f,.9f,.94f,1f)
+                GLES20.glUniform4f(color,.88f,.9f,.94f,1f)
                 GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(points.toFloatArray()))
                 GLES20.glDrawArrays(GLES20.GL_POINTS,0,points.size/3)
             }
             if(selected.isNotEmpty()){
-                GLES20.glPointSize(10f);GLES20.glUniform4f(color,1f,.35f,.03f,1f)
+                GLES20.glUniform4f(color,1f,.35f,.03f,1f)
                 GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(selected.toFloatArray()))
                 GLES20.glDrawArrays(GLES20.GL_POINTS,0,selected.size/3)
             }
-            GLES20.glPointSize(1f)
+            
         }
     }
     private fun drawObject(o:SceneObject,selected:Boolean){
