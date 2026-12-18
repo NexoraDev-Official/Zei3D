@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
 import java.io.BufferedReader
+import java.io.File
 
 private val BlenderOrange=Color(0xFFF57900)
 private val DarkBg=Color(0xFF333333)
@@ -40,6 +41,12 @@ private fun Modifier.zeiPanel():Modifier=this.drawBehind{
     drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF454545),Color(0xFF303030),Color(0xFF252525),Color(0xFF353535)),Offset.Zero,Offset(size.width,size.height)))
     var x=-size.height;while(x<size.width){drawLine(Color.White.copy(alpha=.035f),Offset(x,0f),Offset(x+size.height,size.height),1f);x+=12f}
 }.border(1.dp,Color(0xFF414141))
+
+
+private data class HomeProject(val name:String,val file:File)
+private fun projectFolder(context:android.content.Context)=File(context.filesDir,"projects").apply{mkdirs()}
+private fun listHomeProjects(context:android.content.Context):List<HomeProject> =
+    projectFolder(context).listFiles()?.filter{it.isFile&&it.extension=="zei3d"}?.sortedByDescending{it.lastModified()}?.map{HomeProject(it.nameWithoutExtension,it)}?: emptyList()
 
 class MainActivity:ComponentActivity(){
     @Suppress("DEPRECATION")
@@ -60,19 +67,26 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun Zei3DApp(){
-    var dark by remember{mutableStateOf(true)};var workspace by remember{mutableStateOf(false)}
+    var dark by remember{mutableStateOf(true)};var workspace by remember{mutableStateOf(false)};var homeRefresh by remember{mutableIntStateOf(0)};var projectToLoad by remember{mutableStateOf<String?>(null)}
     MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=BlenderOrange,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=BlenderOrange,background=LightBg,surface=LightPanel)){
         Surface(Modifier.fillMaxSize(),color=if(dark)DarkBg else LightBg){
-            if(workspace)EditorScreen(dark,{workspace=false}) else HomeScreen(dark,{dark=!dark}){workspace=true}
+            if(workspace)EditorScreen(dark,projectToLoad,{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,homeRefresh,{dark=!dark},{workspace=true;projectToLoad=null},{payload->projectToLoad=payload;workspace=true})
         }
     }
 }
-@Composable private fun HomeScreen(dark:Boolean,toggle:()->Unit,open:()->Unit){
+
+@Composable private fun HomeScreen(dark:Boolean,refresh:Int,toggle:()->Unit,openNew:()->Unit,openSaved:(String)->Unit){
+    val context=LocalContext.current
+    val projects=remember(refresh){listHomeProjects(context)}
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
-    Column(Modifier.fillMaxSize().padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.6",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.7",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
         Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
-        Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{open()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
+        Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{openNew()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment=Alignment.CenterVertically){Text("Your Projects",color=fg,fontSize=19.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("${projects.size} projects",color=muted,fontSize=10.sp)}
+        if(projects.isEmpty()){Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(18.dp)){Text("No saved projects yet",color=fg,fontSize=13.sp,fontWeight=FontWeight.Medium);Text("Use File → Save and Close Project in the editor. Your projects will appear here.",color=muted,fontSize=11.sp)}}}
+        else projects.forEach{project->Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{runCatching{openSaved(project.file.readText())}}){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("cube",tint=BlenderOrange,size=22.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(project.name,color=fg,fontSize=14.sp,fontWeight=FontWeight.Medium);Text("Zei3D Project · ${project.file.length()/1024} KB",color=muted,fontSize=10.sp)};Text("Open  ›",color=BlenderOrange,fontSize=11.sp)}}}
     }
 }
 
