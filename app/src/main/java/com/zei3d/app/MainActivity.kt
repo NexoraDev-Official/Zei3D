@@ -112,6 +112,9 @@ class MainActivity:ComponentActivity(){
     var projectName by remember(initialProject) { mutableStateOf("Untitled") }
     var showSaveCloseDialog by remember { mutableStateOf(false) }
     var showDiscardCloseDialog by remember { mutableStateOf(false) }
+    var meshMode by remember { mutableStateOf(MeshElementMode.VERTEX) }
+    var meshRevision by remember { mutableIntStateOf(0) }
+    var editableMesh by remember(selectedId) { mutableStateOf(EditableMesh.cube()) }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
     val fg=if(dark)Color(0xFFEAF3F4) else Color(0xFF20313A)
@@ -120,6 +123,25 @@ class MainActivity:ComponentActivity(){
     val alt=if(dark)DarkPanelAlt else LightPanelAlt
     fun sync(message:String="Ready"){selectedId=scene.activeId;revision++;status=message}
     fun add(type:PrimitiveType){val name=when(type){PrimitiveType.CUBE->"Cube";PrimitiveType.PLANE->"Plane";PrimitiveType.UV_SPHERE->"Sphere";PrimitiveType.CYLINDER->"Cylinder"};scene.add(type,name);sync("$name added")}
+    fun applyMeshEdit(message:String, operation:(EditableMesh)->Boolean) {
+        val copy=editableMesh.deepCopy()
+        if(operation(copy)){editableMesh=copy;meshRevision++;status=message;viewport?.setEditableMesh(copy,meshMode)}
+        else status="Mesh operation needs a valid selection"
+    }
+    fun selectNextMeshElement(additive:Boolean=false) {
+        val copy=editableMesh.deepCopy()
+        when(meshMode){
+            MeshElementMode.VERTEX -> { val index=((copy.selectedVertices.maxOrNull() ?: -1)+1)%copy.vertices.size;copy.selectVertex(index,additive) }
+            MeshElementMode.EDGE -> { val all=copy.edges;if(all.isNotEmpty()){val current=all.indexOf(copy.selectedEdges.lastOrNull()).coerceAtLeast(-1);copy.selectEdge(all[(current+1)%all.size],additive)} }
+            MeshElementMode.FACE -> { val index=((copy.selectedFaces.maxOrNull() ?: -1)+1)%copy.faces.size;copy.selectFace(index,additive) }
+        }
+        editableMesh=copy;meshRevision++;viewport?.setEditableMesh(copy,meshMode);status="Selected ${meshMode.name.lowercase()}"
+    }
+    fun selectAllMeshElements() {
+        val copy=editableMesh.deepCopy();copy.clearSelection()
+        when(meshMode){MeshElementMode.VERTEX->copy.selectedVertices.addAll(copy.vertices.indices);MeshElementMode.EDGE->copy.selectedEdges.addAll(copy.edges);MeshElementMode.FACE->copy.selectedFaces.addAll(copy.faces.indices)}
+        editableMesh=copy;meshRevision++;viewport?.setEditableMesh(copy,meshMode);status="All ${meshMode.name.lowercase()} elements selected"
+    }
     fun transform(group:Int,axis:Int,value:Float){scene.updateActive{o->when(group){0->when(axis){0->o.location.x=value;1->o.location.y=value;else->o.location.z=value};1->when(axis){0->o.rotation.x=value;1->o.rotation.y=value;else->o.rotation.z=value};else->when(axis){0->o.scale.x=value.coerceAtLeast(.01f);1->o.scale.y=value.coerceAtLeast(.01f);else->o.scale.z=value.coerceAtLeast(.01f)}}};sync("Transform updated")}
     val saveLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri:Uri?->if(uri!=null)runCatching{
         val output=context.contentResolver.openOutputStream(uri) ?: error("Cannot open destination")
@@ -131,6 +153,7 @@ class MainActivity:ComponentActivity(){
     fun exportAs(name:String,payload:String){exportFileName=name;exportPayload=payload;exportLauncher.launch(name)}
     LaunchedEffect(revision,selectedId,viewport){viewport?.setScene(objects,selectedId)}
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
+    LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
         Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
@@ -187,11 +210,32 @@ class MainActivity:ComponentActivity(){
         Row(Modifier.weight(1f).fillMaxWidth().padding(top=2.dp)){
             Column(Modifier.weight(1f).fillMaxHeight()){
                 Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
-                    Box{Text(if(editMode)"Edit Mode ▾" else "Object Mode ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{editMode=!editMode;status=if(editMode)"Edit mode enabled (mesh editing tools limited)" else "Object mode"}.padding(6.dp))}
+                    Box{Text(if(editMode)"Edit Mode" else "Object Mode",color=fg,fontSize=9.sp,modifier=Modifier.clickable{editMode=!editMode;status=if(!editMode)"Edit Mode · Mesh tools ready" else "Object Mode"}.padding(6.dp))}
                     Box{Text("View",color=fg,fontSize=10.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
                     Box{Text("Select   Add",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label,color=fg)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
                     Box{Text("Object ▾",color=fg,fontSize=9.sp,modifier=Modifier.clickable{showObject=true}.padding(6.dp));DropdownMenu(showObject,{showObject=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){DropdownMenuItem(text={Text("Duplicate",color=fg)},onClick={scene.duplicateActive()?.let{sync("Duplicated")}?:run{status="No active object"}});DropdownMenuItem(text={Text("Delete",color=fg)},onClick={if(scene.deleteActive())sync("Object deleted")else status="No active object"})}}
                     Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=17.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(5.dp));ZeiIcon("blueprint",tint=fg,size=17.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(5.dp))
+                }
+                if(editMode){
+                    Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                        listOf("Vertex","Edge","Face").forEach{label->
+                            val mode=when(label){"Vertex"->MeshElementMode.VERTEX;"Edge"->MeshElementMode.EDGE;else->MeshElementMode.FACE}
+                            Text(label,color=if(meshMode==mode)BlenderOrange else fg,fontSize=8.sp,modifier=Modifier.background(if(meshMode==mode)BlenderOrange.copy(alpha=.15f) else Color.Transparent,RoundedCornerShape(3.dp)).clickable{meshMode=mode;editableMesh=editableMesh.deepCopy().also{it.elementMode=mode};viewport?.setEditableMesh(editableMesh,mode)}.padding(horizontal=6.dp,vertical=6.dp))
+                        }
+                        Divider(Modifier.height(18.dp).width(1.dp),color=muted.copy(alpha=.4f))
+                        Text("Next",color=fg,fontSize=8.sp,modifier=Modifier.clickable{selectNextMeshElement(false)}.padding(horizontal=4.dp,vertical=6.dp))
+                        Text("+Next",color=fg,fontSize=8.sp,modifier=Modifier.clickable{selectNextMeshElement(true)}.padding(horizontal=4.dp,vertical=6.dp))
+                        Text("All",color=fg,fontSize=8.sp,modifier=Modifier.clickable{selectAllMeshElements()}.padding(horizontal=4.dp,vertical=6.dp))
+                        Text("Extrude",color=BlenderOrange,fontSize=8.sp,modifier=Modifier.clickable{
+                            if(meshMode!=MeshElementMode.FACE){meshMode=MeshElementMode.FACE;editableMesh=editableMesh.deepCopy().also{it.selectFace(0)}}
+                            applyMeshEdit("Face extruded"){it.extrudeSelectedFaces(.5f)}
+                        }.padding(horizontal=4.dp,vertical=6.dp))
+                        Text("Subdivide",color=fg,fontSize=8.sp,modifier=Modifier.clickable{
+                            if(editableMesh.selectedEdges.isEmpty()){val first=editableMesh.edges.firstOrNull();if(first!=null)editableMesh=editableMesh.deepCopy().also{it.selectEdge(first)}}
+                            applyMeshEdit("Edges subdivided"){it.subdivideSelectedEdges()}
+                        }.padding(horizontal=4.dp,vertical=6.dp))
+                        Text("Merge",color=fg,fontSize=8.sp,modifier=Modifier.clickable{applyMeshEdit("Vertices merged"){it.mergeSelectedVertices()}}.padding(horizontal=4.dp,vertical=6.dp))
+                    }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Spacer(Modifier.width(9.dp))
