@@ -62,6 +62,8 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var selectCallback: ((String?) -> Unit)? = null
     @Volatile private var transformCallback: ((String, String, Float, Float) -> Unit)? = null
     @Volatile private var gizmoAxis: String? = null
+    @Volatile private var axisScreenX = 1f
+    @Volatile private var axisScreenY = 0f
     fun setInteractionCallbacks(select:(String?)->Unit, transform:(String,String,Float,Float)->Unit){selectCallback=select;transformCallback=transform}
     fun isTransformTool()=activeTool in listOf("Move","Rotate","Scale")
     fun beginGizmoDrag(x:Float,y:Float,w:Float,h:Float){
@@ -69,14 +71,19 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         val obj=objects.firstOrNull{it.id==activeId}?:return
         if(!isTransformTool())return
         val origin=project(obj.location.x,obj.location.y,obj.location.z,w,h)?:return
-        val ends=listOf("X" to floatArrayOf(1.65f,0f,0f),"Y" to floatArrayOf(0f,1.65f,0f),"Z" to floatArrayOf(0f,0f,1.65f))
-        var nearest=Float.MAX_VALUE
-        for((axis,d) in ends){
-            val p=project(obj.location.x+d[0],obj.location.y+d[1],obj.location.z+d[2],w,h)?:continue
-            val dist=hypot(p.first-x,p.second-y)
-            if(dist<nearest){nearest=dist;gizmoAxis=axis}
+        val axes=listOf("X" to floatArrayOf(1f,0f,0f),"Y" to floatArrayOf(0f,1f,0f),"Z" to floatArrayOf(0f,0f,1f))
+        var bestDistance=Float.MAX_VALUE
+        for((axis,d) in axes){
+            val end=project(obj.location.x+d[0]*1.65f,obj.location.y+d[1]*1.65f,obj.location.z+d[2]*1.65f,w,h)?:continue
+            val vx=end.first-origin.first; val vy=end.second-origin.second
+            val len2=vx*vx+vy*vy
+            if(len2<1f)continue
+            val t=(((x-origin.first)*vx+(y-origin.second)*vy)/len2).coerceIn(0f,1f)
+            val px=origin.first+t*vx; val py=origin.second+t*vy
+            val dist=hypot(x-px,y-py)
+            if(dist<bestDistance){bestDistance=dist;gizmoAxis=axis;val len=sqrt(len2);axisScreenX=vx/len;axisScreenY=vy/len}
         }
-        if(nearest>46f)gizmoAxis=null
+        if(bestDistance>22f)gizmoAxis=null
     }
     private fun project(x:Float,y:Float,z:Float,w:Float,h:Float):Pair<Float,Float>?{
         val clip=FloatArray(4);Matrix.multiplyMV(clip,0,vp,0,floatArrayOf(x,y,z,1f),0)
@@ -86,8 +93,8 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     fun dragTransform(dx:Float,dy:Float){
         val id=activeId?:return
         val axis=gizmoAxis?:return
-        val amount=0.012f
-        transformCallback?.invoke(id,axis,dx*amount,-dy*amount)
+        val projectedDelta=dx*axisScreenX+dy*axisScreenY
+        transformCallback?.invoke(id,axis,projectedDelta*0.012f,0f)
     }
     fun pick(x:Float,y:Float,w:Float,h:Float){
         if(w<=0f||h<=0f)return
