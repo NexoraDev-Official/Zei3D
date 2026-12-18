@@ -31,7 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import java.io.BufferedReader
 import java.io.File
 
-private val BlenderOrange=Color(0xFFF57900)
+private val BlenderOrange=Color(0xFF2878E5)
 private val DarkBg=Color(0xFF333333)
 private val DarkPanel=Color(0xFF292929)
 private val DarkPanelAlt=Color(0xFF3A3A3A)
