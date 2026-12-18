@@ -409,8 +409,8 @@ class MainActivity:ComponentActivity(){
                                     "World" -> {
                                         Text("Viewport environment",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
                                         Button(onClick={viewport?.resetView();status="Viewport reset"},modifier=Modifier.fillMaxWidth().padding(top=5.dp),contentPadding=PaddingValues(6.dp)){Text("Reset View",fontSize=9.sp)}
-                                        Button(onClick={viewport?.orientToAxis("TOP");status="Top view"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Top View",fontSize=9.sp)}
-                                        Button(onClick={viewport?.orientToAxis("FRONT");status="Front view"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Front View",fontSize=9.sp)}
+                                        Button(onClick={viewport?.orientToAxis("Z");status="Top view"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Top View",fontSize=9.sp)}
+                                        Button(onClick={viewport?.orientToAxis("X");status="Front view"},modifier=Modifier.fillMaxWidth().padding(top=4.dp),contentPadding=PaddingValues(6.dp)){Text("Front View",fontSize=9.sp)}
                                         Text("World lighting and background color are not exposed by the current renderer.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=5.dp))
                                     }
                                     "Object" -> {
