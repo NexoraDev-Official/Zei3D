@@ -278,7 +278,7 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.6",color=muted,fontSize=8.sp)}
+        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.7",color=muted,fontSize=8.sp)}
     }
     if(showSaveCloseDialog){
         AlertDialog(
