@@ -75,19 +75,23 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun Zei3DApp(){
-    var dark by remember{mutableStateOf(true)};var workspace by remember{mutableStateOf(false)};var homeRefresh by remember{mutableIntStateOf(0)};var projectToLoad by remember{mutableStateOf<String?>(null)}
-    MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=BlenderOrange,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=BlenderOrange,background=LightBg,surface=LightPanel)){
+    var dark by remember{mutableStateOf(true)}
+    var accentName by remember{mutableStateOf("Blue")}
+    val accent=when(accentName){"Orange"->Color(0xFFF28C28);"Violet"->Color(0xFF9875D5);"Moss Green"->Color(0xFF788B45);"Cyan"->Color(0xFF35AFC0);else->Color(0xFF2878E5)}
+    var workspace by remember{mutableStateOf(false)};var homeRefresh by remember{mutableIntStateOf(0)};var projectToLoad by remember{mutableStateOf<String?>(null)}
+    MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=accent,secondary=accent,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=accent,secondary=accent,background=LightBg,surface=LightPanel)){
         Surface(Modifier.fillMaxSize(),color=if(dark)DarkBg else LightBg){
-            if(workspace)EditorScreen(dark,projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,homeRefresh,{dark=!dark},{workspace=true;projectToLoad=null},{payload->projectToLoad=payload;workspace=true})
+            if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{workspace=true;projectToLoad=null},{payload->projectToLoad=payload;workspace=true})
         }
     }
 }
 
-@Composable private fun HomeScreen(dark:Boolean,refresh:Int,toggle:()->Unit,openNew:()->Unit,openSaved:(String)->Unit){
+@Composable private fun HomeScreen(dark:Boolean,accent:Color,refresh:Int,toggle:()->Unit,openNew:()->Unit,openSaved:(String)->Unit){
+    val BlenderOrange=accent
     val context=LocalContext.current
     val projects=remember(refresh){listHomeProjects(context)}
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=26.dp,vertical=22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.weight(1f).height(58.dp),contentAlignment=Alignment.CenterStart){
                 ZeiIcon("cube",tint=BlenderOrange.copy(alpha=if(dark).13f else .10f),size=58.dp,modifier=Modifier.align(Alignment.CenterEnd).padding(end=22.dp))
@@ -107,7 +111,8 @@ class MainActivity:ComponentActivity(){
     }
 }
 
-@Composable private fun EditorScreen(dark:Boolean,initialProject:String?,toggleTheme:()->Unit,onBack:()->Unit){
+@Composable private fun EditorScreen(dark:Boolean,accent:Color,accentName:String,onAccentChange:(String)->Unit,initialProject:String?,toggleTheme:()->Unit,onBack:()->Unit){
+    val BlenderOrange=accent
     val context=LocalContext.current
     val scene= remember(initialProject) { ZeiScene().also { loaded -> if(initialProject!=null) runCatching { loaded.load(initialProject) } } }
     var revision by remember { mutableIntStateOf(0) }
@@ -181,7 +186,7 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(revision,selectedId,viewport){viewport?.setScene(objects,selectedId)}
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
-    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(2.dp)){
+    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(horizontal=8.dp,vertical=6.dp).padding(2.dp)){
         Row(Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF242424),RoundedCornerShape(3.dp)).border(1.dp,Color(0xFF171717),RoundedCornerShape(3.dp)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
@@ -222,8 +227,15 @@ class MainActivity:ComponentActivity(){
                     Box {
                         DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Theme  ›",color=fg)}},onClick={showThemeMenu=true})
                         DropdownMenu(expanded=showThemeMenu,onDismissRequest={showThemeMenu=false},modifier=Modifier.background(Color(0xFF303030),RoundedCornerShape(6.dp))){
+                            Text("APPEARANCE",color=Color(0xFFAAAAAA),fontSize=8.sp,modifier=Modifier.padding(start=14.dp,top=8.dp,bottom=3.dp))
                             DropdownMenuItem(text={Text("Dark",color=fg)},onClick={showThemeMenu=false;if(!dark)toggleTheme()})
                             DropdownMenuItem(text={Text("Light",color=fg)},onClick={showThemeMenu=false;if(dark)toggleTheme()})
+                            Divider(color=Color.White.copy(alpha=.12f))
+                            Text("ACCENT COLOR",color=Color(0xFFAAAAAA),fontSize=8.sp,modifier=Modifier.padding(start=14.dp,top=7.dp,bottom=3.dp))
+                            listOf("Blue","Orange","Violet","Moss Green","Cyan").forEach{choice->
+                                val swatch=when(choice){"Orange"->Color(0xFFF28C28);"Violet"->Color(0xFF9875D5);"Moss Green"->Color(0xFF788B45);"Cyan"->Color(0xFF35AFC0);else->Color(0xFF2878E5)}
+                                DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(13.dp).background(swatch,CircleShape));Spacer(Modifier.width(10.dp));Text(choice,color=fg);Spacer(Modifier.weight(1f));if(accentName==choice)Text("✓",color=swatch,fontSize=12.sp)}},onClick={onAccentChange(choice);showThemeMenu=false})
+                            }
                         }
                     }
                     DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("settings",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Settings",color=fg)}},onClick={showFile=false;showSettingsDialog=true})
