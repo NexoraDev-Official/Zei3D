@@ -60,7 +60,7 @@ private fun Zei3DApp() {
             primary = BlenderOrange, background = background, surface = panel,
             onBackground = foreground, onSurface = foreground
         ) else lightColorScheme(
-            primary = Teal, background = background, surface = panel,
+            primary = BlenderOrange, background = background, surface = panel,
             onBackground = foreground, onSurface = foreground
         )
     ) {
@@ -99,7 +99,7 @@ private fun HomeScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Zei3D", color = Teal, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                Text("Zei3D", color = BlenderOrange, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                 Text("3D MODELING WORKSPACE  ·  0.1.0", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
             }
             ZeiIcon(if (darkMode) "sun" else "moon", tint = foreground,
@@ -125,7 +125,7 @@ private fun ActionCard(
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            ZeiIcon(icon, tint = Teal, size = 25.dp)
+            ZeiIcon(icon, tint = BlenderOrange, size = 25.dp)
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(title, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
@@ -163,7 +163,7 @@ private fun WorkspaceScreen(
         ) {
             ZeiIcon("arrow-left", tint = foreground,
                 modifier = Modifier.clickable { onBack() }.padding(end = 8.dp), size = 20.dp)
-            ZeiIcon("cube", tint = Teal, size = 17.dp)
+            ZeiIcon("cube", tint = BlenderOrange, size = 17.dp)
             Text("  Zei3D", color = foreground, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text("  :  $projectName", color = foreground, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
@@ -194,13 +194,13 @@ private fun WorkspaceScreen(
                         val selected = activeTool == tool
                         Row(
                             Modifier.fillMaxWidth()
-                                .background(if (selected) Teal.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(4.dp))
+                                .background(if (selected) BlenderOrange.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(4.dp))
                                 .clickable { activeTool = tool }.padding(horizontal = 7.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ZeiIcon(when (tool) { "Select" -> "cursor"; "Move" -> "move"; "Scale" -> "scale"; else -> "rotate" },
-                                tint = if (selected) Teal else foreground, size = 17.dp)
-                            Text("  $tool", color = if (selected) Teal else foreground, fontSize = 9.sp)
+                                tint = if (selected) BlenderOrange else foreground, size = 17.dp)
+                            Text("  $tool", color = if (selected) BlenderOrange else foreground, fontSize = 9.sp)
                         }
                     }
                 }
@@ -219,7 +219,7 @@ private fun WorkspaceScreen(
                     }
                     Text("Object", color = foreground, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                     Text("Mesh data", color = muted, fontSize = 9.sp)
-                    Text(nativeMeshStatus, color = Teal, fontSize = 8.sp)
+                    Text(nativeMeshStatus, color = BlenderOrange, fontSize = 8.sp)
                 }
             }
 
