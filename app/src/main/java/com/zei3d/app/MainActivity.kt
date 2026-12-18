@@ -123,6 +123,7 @@ class MainActivity:ComponentActivity(){
     val alt=if(dark)DarkPanelAlt else LightPanelAlt
     fun sync(message:String="Ready"){selectedId=scene.activeId;revision++;status=message}
     fun add(type:PrimitiveType){val name=when(type){PrimitiveType.CUBE->"Cube";PrimitiveType.PLANE->"Plane";PrimitiveType.UV_SPHERE->"Sphere";PrimitiveType.CYLINDER->"Cylinder"};scene.add(type,name);sync("$name added")}
+    // Mesh operations update a detached topology copy before publishing it to the GL viewport.
     fun applyMeshEdit(message:String, operation:(EditableMesh)->Boolean) {
         val copy=editableMesh.deepCopy()
         if(operation(copy)){editableMesh=copy;meshRevision++;status=message;viewport?.setEditableMesh(copy,meshMode)}
