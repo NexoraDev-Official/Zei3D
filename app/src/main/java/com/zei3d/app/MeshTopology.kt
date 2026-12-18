@@ -1,0 +1,216 @@
+package com.zei3d.app
+
+/**
+ * Editable polygon mesh data. Indices are stable until a topology operation rebuilds
+ * the mesh; callers should clear or remap selections after such an operation.
+ */
+enum class MeshElementMode { VERTEX, EDGE, FACE }
+
+data class MeshEdge(val a: Int, val b: Int) {
+    companion object {
+        fun of(first: Int, second: Int): MeshEdge =
+            if (first <= second) MeshEdge(first, second) else MeshEdge(second, first)
+    }
+}
+
+data class MeshVertex(val position: Vec3) {
+    fun deepCopy() = MeshVertex(position.copy())
+}
+
+data class MeshFace(val vertices: List<Int>) {
+    fun deepCopy() = MeshFace(vertices.toList())
+}
+
+class EditableMesh(
+    vertices: List<MeshVertex>,
+    faces: List<MeshFace>
+) {
+    val vertices: MutableList<MeshVertex> = vertices.map { it.deepCopy() }.toMutableList()
+    val faces: MutableList<MeshFace> = faces.map { it.deepCopy() }.toMutableList()
+    var elementMode: MeshElementMode = MeshElementMode.VERTEX
+    val selectedVertices: MutableSet<Int> = linkedSetOf()
+    val selectedEdges: MutableSet<MeshEdge> = linkedSetOf()
+    val selectedFaces: MutableSet<Int> = linkedSetOf()
+
+    val edges: List<MeshEdge>
+        get() {
+            val result = linkedSetOf<MeshEdge>()
+            faces.forEach { face ->
+                face.vertices.indices.forEach { index ->
+                    val a = face.vertices[index]
+                    val b = face.vertices[(index + 1) % face.vertices.size]
+                    if (a in vertices.indices && b in vertices.indices && a != b) {
+                        result.add(MeshEdge.of(a, b))
+                    }
+                }
+            }
+            return result.toList()
+        }
+
+    fun deepCopy(): EditableMesh = EditableMesh(vertices, faces).also {
+        it.elementMode = elementMode
+        it.selectedVertices.addAll(selectedVertices)
+        it.selectedEdges.addAll(selectedEdges)
+        it.selectedFaces.addAll(selectedFaces)
+    }
+
+    fun clearSelection() {
+        selectedVertices.clear()
+        selectedEdges.clear()
+        selectedFaces.clear()
+    }
+
+    fun selectVertex(index: Int, additive: Boolean = false): Boolean {
+        if (index !in vertices.indices) return false
+        if (!additive) clearSelection()
+        selectedVertices.add(index)
+        elementMode = MeshElementMode.VERTEX
+        return true
+    }
+
+    fun selectEdge(edge: MeshEdge, additive: Boolean = false): Boolean {
+        val normalized = MeshEdge.of(edge.a, edge.b)
+        if (normalized !in edges) return false
+        if (!additive) clearSelection()
+        selectedEdges.add(normalized)
+        elementMode = MeshElementMode.EDGE
+        return true
+    }
+
+    fun selectFace(index: Int, additive: Boolean = false): Boolean {
+        if (index !in faces.indices) return false
+        if (!additive) clearSelection()
+        selectedFaces.add(index)
+        elementMode = MeshElementMode.FACE
+        return true
+    }
+
+    /** Welds selected vertices to their centroid and removes degenerate faces. */
+    fun mergeSelectedVertices(): Boolean {
+        val selected = selectedVertices.filter { it in vertices.indices }.sorted()
+        if (selected.size < 2) return false
+        val target = Vec3(
+            selected.map { vertices[it].position.x }.average().toFloat(),
+            selected.map { vertices[it].position.y }.average().toFloat(),
+            selected.map { vertices[it].position.z }.average().toFloat()
+        )
+        val keep = selected.first()
+        vertices[keep].position.x = target.x
+        vertices[keep].position.y = target.y
+        vertices[keep].position.z = target.z
+        val remap = IntArray(vertices.size) { it }
+        selected.drop(1).forEach { remap[it] = keep }
+        faces.replaceAll { face ->
+            val cleaned = mutableListOf<Int>()
+            face.vertices.map { remap.getOrElse(it) { it } }.forEach { if (cleaned.lastOrNull() != it) cleaned.add(it) }
+            if (cleaned.size > 1 && cleaned.first() == cleaned.last()) cleaned.removeAt(cleaned.lastIndex)
+            MeshFace(cleaned)
+        }
+        faces.removeAll { it.vertices.distinct().size < 3 }
+        val removed = selected.drop(1).toSet()
+        val oldToNew = IntArray(vertices.size)
+        var next = 0
+        vertices.indices.forEach { old ->
+            if (old !in removed) oldToNew[old] = next++
+        }
+        val compacted = vertices.filterIndexed { index, _ -> index !in removed }.map { it.deepCopy() }
+        faces.replaceAll { face -> MeshFace(face.vertices.map { oldToNew[it] }) }
+        vertices.clear()
+        vertices.addAll(compacted)
+        clearSelection()
+        selectedVertices.add(oldToNew[keep])
+        return true
+    }
+
+    /** Splits every selected edge at its midpoint and inserts the new vertex in adjacent faces. */
+    fun subdivideSelectedEdges(): Boolean {
+        val chosen = selectedEdges.filter { it in edges }
+        if (chosen.isEmpty()) return false
+        val midpointIndices = mutableMapOf<MeshEdge, Int>()
+        chosen.forEach { edge ->
+            val a = vertices[edge.a].position
+            val b = vertices[edge.b].position
+            val index = vertices.size
+            vertices.add(MeshVertex(Vec3((a.x+b.x)*0.5f, (a.y+b.y)*0.5f, (a.z+b.z)*0.5f)))
+            midpointIndices[edge] = index
+        }
+        faces.replaceAll { face ->
+            val expanded = mutableListOf<Int>()
+            face.vertices.indices.forEach { i ->
+                val a = face.vertices[i]
+                val b = face.vertices[(i+1)%face.vertices.size]
+                expanded.add(a)
+                midpointIndices[MeshEdge.of(a,b)]?.let { expanded.add(it) }
+            }
+            MeshFace(expanded)
+        }
+        clearSelection()
+        selectedVertices.addAll(midpointIndices.values)
+        elementMode = MeshElementMode.VERTEX
+        return true
+    }
+
+    /** Extrudes selected faces along their averaged normal by the supplied distance. */
+    fun extrudeSelectedFaces(distance: Float): Boolean {
+        val chosen = selectedFaces.filter { it in faces.indices }
+        if (chosen.isEmpty() || !distance.isFinite() || distance == 0f) return false
+        val originalFaces = chosen.map { faces[it] }
+        val used = originalFaces.flatMap { it.vertices }.distinct()
+        if (used.size < 3) return false
+        val normal = faceNormal(originalFaces.first()) ?: return false
+        val offset = Vec3(normal.x*distance, normal.y*distance, normal.z*distance)
+        val duplicates = mutableMapOf<Int,Int>()
+        used.forEach { old ->
+            val p = vertices[old].position
+            duplicates[old] = vertices.size
+            vertices.add(MeshVertex(Vec3(p.x+offset.x,p.y+offset.y,p.z+offset.z)))
+        }
+        val sideFaces = mutableListOf<MeshFace>()
+        originalFaces.forEach { face ->
+            val top = face.vertices.mapNotNull { duplicates[it] }
+            if (top.size >= 3) faces.add(MeshFace(top))
+            face.vertices.indices.forEach { i ->
+                val a=face.vertices[i]
+                val b=face.vertices[(i+1)%face.vertices.size]
+                val da=duplicates[a] ?: return@forEach
+                val db=duplicates[b] ?: return@forEach
+                sideFaces.add(MeshFace(listOf(a,b,db,da)))
+            }
+        }
+        faces.addAll(sideFaces)
+        clearSelection()
+        selectedFaces.addAll((faces.size-originalFaces.size-sideFaces.size until faces.size-sideFaces.size).filter { it in faces.indices })
+        elementMode = MeshElementMode.FACE
+        return true
+    }
+
+    private fun faceNormal(face: MeshFace): Vec3? {
+        if (face.vertices.size < 3) return null
+        val p0=vertices.getOrNull(face.vertices[0])?.position ?: return null
+        val p1=vertices.getOrNull(face.vertices[1])?.position ?: return null
+        val p2=vertices.getOrNull(face.vertices[2])?.position ?: return null
+        val ax=p1.x-p0.x; val ay=p1.y-p0.y; val az=p1.z-p0.z
+        val bx=p2.x-p0.x; val by=p2.y-p0.y; val bz=p2.z-p0.z
+        val nx=ay*bz-az*by; val ny=az*bx-ax*bz; val nz=ax*by-ay*bx
+        val length=kotlin.math.sqrt(nx*nx+ny*ny+nz*nz)
+        if (length < 1e-6f) return null
+        return Vec3(nx/length,ny/length,nz/length)
+    }
+
+    companion object {
+        fun cube(): EditableMesh {
+            val v = listOf(
+                Vec3(-1f,-1f,-1f), Vec3(1f,-1f,-1f),
+                Vec3(1f,1f,-1f), Vec3(-1f,1f,-1f),
+                Vec3(-1f,-1f,1f), Vec3(1f,-1f,1f),
+                Vec3(1f,1f,1f), Vec3(-1f,1f,1f)
+            ).map { MeshVertex(it) }
+            val f = listOf(
+                MeshFace(listOf(0,3,2,1)), MeshFace(listOf(4,5,6,7)),
+                MeshFace(listOf(0,1,5,4)), MeshFace(listOf(1,2,6,5)),
+                MeshFace(listOf(2,3,7,6)), MeshFace(listOf(3,0,4,7))
+            )
+            return EditableMesh(v,f)
+        }
+    }
+}
