@@ -5,161 +5,107 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import android.view.MotionEvent
-import kotlin.math.max
-import kotlin.math.min
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.*
 
 class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = SceneRenderer()
-    private var lastX = 0f
-    private var lastY = 0f
-    private var lastDistance = 0f
-
+    private var lastX=0f; private var lastY=0f; private var lastDistance=0f
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
-        renderMode = RENDERMODE_CONTINUOUSLY
-        setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { lastX = event.x; lastY = event.y; true }
-                MotionEvent.ACTION_POINTER_DOWN -> { lastDistance = spacing(event); true }
+        renderMode=RENDERMODE_CONTINUOUSLY
+        setOnTouchListener { _, e ->
+            when(e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; true }
+                MotionEvent.ACTION_POINTER_DOWN -> { lastDistance=spacing(e); true }
                 MotionEvent.ACTION_MOVE -> {
-                    if (event.pointerCount >= 2) {
-                        val distance = spacing(event)
-                        if (lastDistance > 0f && distance > 0f) sceneRenderer.zoomBy((lastDistance - distance) * 0.012f)
-                        lastDistance = distance
-                    } else {
-                        sceneRenderer.orbitBy((event.x - lastX) * 0.45f, (event.y - lastY) * 0.45f)
-                    }
-                    lastX = event.x; lastY = event.y; true
+                    if(e.pointerCount>=2) {
+                        val d=spacing(e); if(lastDistance>0f && d>0f) sceneRenderer.zoomBy((lastDistance-d)*0.012f)
+                        lastDistance=d
+                    } else sceneRenderer.orbitBy((e.x-lastX)*0.45f,(e.y-lastY)*0.45f)
+                    lastX=e.x; lastY=e.y; true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> { lastDistance = 0f; true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> { lastDistance=0f; true }
                 else -> true
             }
         }
     }
-
-    private fun spacing(event: MotionEvent): Float {
-        if (event.pointerCount < 2) return 0f
-        val dx = event.getX(0) - event.getX(1)
-        val dy = event.getY(0) - event.getY(1)
-        return kotlin.math.sqrt(dx * dx + dy * dy)
-    }
-
-    fun setObjectTransform(x: Float, y: Float, z: Float, rx: Float, ry: Float, rz: Float, sx: Float, sy: Float, sz: Float) {
-        queueEvent { sceneRenderer.setObjectTransform(x, y, z, rx, ry, rz, sx, sy, sz) }
-    }
-
-    fun resetView() { queueEvent { sceneRenderer.resetView() } }
+    private fun spacing(e:MotionEvent):Float { if(e.pointerCount<2)return 0f; return hypot(e.getX(0)-e.getX(1),e.getY(0)-e.getY(1)) }
+    fun setScene(objects:List<SceneObject>, activeId:String?) { val copy=objects.map{it.deepCopy()}; queueEvent{sceneRenderer.setScene(copy,activeId)} }
+    fun resetView(){queueEvent{sceneRenderer.resetView()}}
+    fun frameSelected(){queueEvent{sceneRenderer.frameSelected()}}
 }
 
-private class SceneRenderer : GLSurfaceView.Renderer {
-    private var program = 0
-    private var positionHandle = 0
-    private var colorHandle = 0
-    private var mvpHandle = 0
-    private var cubeVertices = FloatArray(0)
-    private var cubeIndices = IntArray(0)
-    private var gridVertices = FloatArray(0)
-    private val projection = FloatArray(16)
-    private val view = FloatArray(16)
-    private val model = FloatArray(16)
-    private val vp = FloatArray(16)
-    private val mvp = FloatArray(16)
-    private val translation = FloatArray(3)
-    private val rotation = FloatArray(3)
-    private val scale = floatArrayOf(1f, 1f, 1f)
-    @Volatile private var yaw = 35f
-    @Volatile private var pitch = 24f
-    @Volatile private var distance = 7f
-    private var width = 1
-    private var height = 1
-
-    override fun onSurfaceCreated(gl: javax.microedition.khronos.opengles.GL10?, config: javax.microedition.khronos.egl.EGLConfig?) {
-        GLES20.glClearColor(0.22f, 0.22f, 0.22f, 1f)
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
-        GLES20.glEnable(GLES20.GL_CULL_FACE)
-        val vs = compile(GLES20.GL_VERTEX_SHADER, "attribute vec3 aPosition; uniform mat4 uMvp; void main(){ gl_Position=uMvp*vec4(aPosition,1.0); }")
-        val fs = compile(GLES20.GL_FRAGMENT_SHADER, "precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor=uColor; }")
-        program = GLES20.glCreateProgram()
-        GLES20.glAttachShader(program, vs); GLES20.glAttachShader(program, fs); GLES20.glLinkProgram(program)
-        positionHandle = GLES20.glGetAttribLocation(program, "aPosition")
-        colorHandle = GLES20.glGetUniformLocation(program, "uColor")
-        mvpHandle = GLES20.glGetUniformLocation(program, "uMvp")
-        cubeVertices = runCatching { NativeBridge.getCubeVertices(2f) }.getOrDefault(floatArrayOf(
-            -1f,-1f,-1f, 1f,-1f,-1f, 1f,1f,-1f, -1f,1f,-1f, -1f,-1f,1f, 1f,-1f,1f, 1f,1f,1f, -1f,1f,1f))
-        cubeIndices = runCatching { NativeBridge.getCubeTriangleIndices() }.getOrDefault(intArrayOf(
-            0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,2,3,7,2,7,6,0,4,7,0,7,3,1,2,6,1,6,5))
-        val lines = ArrayList<Float>()
-        for (i in -10..10) {
-            lines.addAll(listOf(-10f,0f,i.toFloat(),10f,0f,i.toFloat()))
-            lines.addAll(listOf(i.toFloat(),0f,-10f,i.toFloat(),0f,10f))
-        }
-        gridVertices = lines.toFloatArray()
+private data class MeshData(val vertices:FloatArray,val indices:ShortArray)
+private class SceneRenderer:GLSurfaceView.Renderer {
+    private var program=0; private var pos=0; private var color=0; private var mvpLoc=0
+    private val projection=FloatArray(16); private val view=FloatArray(16); private val vp=FloatArray(16); private val model=FloatArray(16); private val mvp=FloatArray(16)
+    @Volatile private var yaw=35f; @Volatile private var pitch=24f; @Volatile private var distance=7f
+    @Volatile private var objects:List<SceneObject> = emptyList()
+    @Volatile private var activeId:String?=null
+    private var grid=FloatArray(0)
+    override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
+        GLES20.glClearColor(.22f,.22f,.22f,1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glEnable(GLES20.GL_CULL_FACE)
+        val vs=compile(GLES20.GL_VERTEX_SHADER,"attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0);}")
+        val fs=compile(GLES20.GL_FRAGMENT_SHADER,"precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}")
+        program=GLES20.glCreateProgram(); GLES20.glAttachShader(program,vs); GLES20.glAttachShader(program,fs); GLES20.glLinkProgram(program)
+        pos=GLES20.glGetAttribLocation(program,"aPosition"); color=GLES20.glGetUniformLocation(program,"uColor"); mvpLoc=GLES20.glGetUniformLocation(program,"uMvp")
+        val lines=ArrayList<Float>()
+        for(i in -20..20){lines.addAll(listOf(-20f,0f,i.toFloat(),20f,0f,i.toFloat()));lines.addAll(listOf(i.toFloat(),0f,-20f,i.toFloat(),0f,20f))}
+        grid=lines.toFloatArray()
     }
-
-    private fun compile(type: Int, source: String): Int {
-        val shader = GLES20.glCreateShader(type)
-        GLES20.glShaderSource(shader, source); GLES20.glCompileShader(shader)
-        return shader
-    }
-
-    override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, w: Int, h: Int) {
-        width = max(1, w); height = max(1, h)
-        GLES20.glViewport(0, 0, width, height)
-        Matrix.perspectiveM(projection, 0, 45f, width.toFloat() / height, 0.1f, 100f)
-    }
-
-    override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
+    private fun compile(type:Int,src:String):Int { val s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s }
+    override fun onSurfaceChanged(gl:javax.microedition.khronos.opengles.GL10?,w:Int,h:Int){GLES20.glViewport(0,0,max(1,w),max(1,h));Matrix.perspectiveM(projection,0,45f,max(1,w).toFloat()/max(1,h),.1f,300f)}
+    override fun onDrawFrame(gl:javax.microedition.khronos.opengles.GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        Matrix.setLookAtM(view, 0,
-            (distance * kotlin.math.cos(Math.toRadians(yaw.toDouble())) * kotlin.math.cos(Math.toRadians(pitch.toDouble()))).toFloat(),
-            (distance * kotlin.math.sin(Math.toRadians(pitch.toDouble()))).toFloat(),
-            (distance * kotlin.math.sin(Math.toRadians(yaw.toDouble())) * kotlin.math.cos(Math.toRadians(pitch.toDouble()))).toFloat(),
-            0f,0f,0f, 0f,1f,0f)
-        Matrix.multiplyMM(vp, 0, projection, 0, view, 0)
-        Matrix.setIdentityM(model, 0)
-        Matrix.translateM(model, 0, translation[0], translation[1], translation[2])
-        Matrix.rotateM(model, 0, rotation[0], 1f, 0f, 0f)
-        Matrix.rotateM(model, 0, rotation[1], 0f, 1f, 0f)
-        Matrix.rotateM(model, 0, rotation[2], 0f, 0f, 1f)
-        Matrix.scaleM(model, 0, scale[0], scale[1], scale[2])
-        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
-        GLES20.glUseProgram(program)
-        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, vp, 0)
-        GLES20.glEnableVertexAttribArray(positionHandle)
-        drawLines(gridVertices, 0.39f,0.39f,0.39f,1f)
-        drawLines(floatArrayOf(-10f,0f,0f,10f,0f,0f), 0.85f,0.22f,0.20f,1f)
-        drawLines(floatArrayOf(0f,0f,-10f,0f,0f,10f), 0.20f,0.55f,0.30f,1f)
-        drawLines(floatArrayOf(0f,-10f,0f,0f,10f,0f), 0.20f,0.42f,0.95f,1f)
-        GLES20.glUniformMatrix4fv(mvpHandle, 1, false, mvp, 0)
-        drawCube()
-        GLES20.glDisableVertexAttribArray(positionHandle)
+        Matrix.setLookAtM(view,0,(distance*cos(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),(distance*sin(Math.toRadians(pitch.toDouble()))).toFloat(),(distance*sin(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),0f,0f,0f,0f,1f,0f)
+        Matrix.multiplyMM(vp,0,projection,0,view,0); GLES20.glUseProgram(program); GLES20.glEnableVertexAttribArray(pos)
+        Matrix.setIdentityM(model,0); GLES20.glUniformMatrix4fv(mvpLoc,1,false,vp,0)
+        drawLines(grid,.36f,.36f,.36f,1f)
+        drawLines(floatArrayOf(-20f,0f,0f,20f,0f,0f),.85f,.22f,.20f,1f)
+        drawLines(floatArrayOf(0f,0f,-20f,0f,0f,20f),.20f,.55f,.30f,1f)
+        drawLines(floatArrayOf(0f,-20f,0f,0f,20f,0f),.20f,.42f,.95f,1f)
+        for(o in objects) if(o.visible) drawObject(o,o.id==activeId)
+        GLES20.glDisableVertexAttribArray(pos)
     }
-
-    private fun drawLines(data: FloatArray, r: Float, g: Float, b: Float, a: Float) {
-        val buffer = java.nio.ByteBuffer.allocateDirect(data.size * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
-        buffer.put(data).position(0)
-        GLES20.glUniform4f(colorHandle,r,g,b,a)
-        GLES20.glVertexAttribPointer(positionHandle,3,GLES20.GL_FLOAT,false,0,buffer)
-        GLES20.glDrawArrays(GLES20.GL_LINES,0,data.size/3)
+    private fun buffer(a:FloatArray)=ByteBuffer.allocateDirect(a.size*4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply{put(a);position(0)}
+    private fun drawLines(a:FloatArray,r:Float,g:Float,b:Float,alpha:Float){GLES20.glUniform4f(color,r,g,b,alpha);GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(a));GLES20.glDrawArrays(GLES20.GL_LINES,0,a.size/3)}
+    private fun drawObject(o:SceneObject,selected:Boolean){
+        Matrix.setIdentityM(model,0); Matrix.translateM(model,0,o.location.x,o.location.y,o.location.z)
+        Matrix.rotateM(model,0,o.rotation.x,1f,0f,0f);Matrix.rotateM(model,0,o.rotation.y,0f,1f,0f);Matrix.rotateM(model,0,o.rotation.z,0f,0f,1f)
+        Matrix.scaleM(model,0,o.scale.x,o.scale.y,o.scale.z);Matrix.multiplyMM(mvp,0,vp,0,model,0);GLES20.glUniformMatrix4fv(mvpLoc,1,false,mvp,0)
+        val mesh=mesh(o.type)
+        GLES20.glUniform4f(color,if(selected)1f else .72f,if(selected).48f else .74f,if(selected).04f else .78f,1f)
+        GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(mesh.vertices))
+        val ib=ByteBuffer.allocateDirect(mesh.indices.size*2).order(ByteOrder.nativeOrder()).asShortBuffer().apply{put(mesh.indices);position(0)}
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES,mesh.indices.size,GLES20.GL_UNSIGNED_SHORT,ib)
     }
-
-    private fun drawCube() {
-        val vertices = java.nio.ByteBuffer.allocateDirect(cubeVertices.size * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
-        vertices.put(cubeVertices).position(0)
-        val indices = java.nio.ByteBuffer.allocateDirect(cubeIndices.size * 2).order(java.nio.ByteOrder.nativeOrder()).asShortBuffer()
-        cubeIndices.forEach { indices.put(it.toShort()) }; indices.position(0)
-        GLES20.glUniform4f(colorHandle,0.78f,0.79f,0.81f,1f)
-        GLES20.glVertexAttribPointer(positionHandle,3,GLES20.GL_FLOAT,false,0,vertices)
-        GLES20.glDrawElements(GLES20.GL_TRIANGLES,cubeIndices.size,GLES20.GL_UNSIGNED_SHORT,indices)
+    private fun mesh(type:PrimitiveType):MeshData {
+        if(type==PrimitiveType.CUBE) {
+            val v=floatArrayOf(-1f,-1f,-1f,1f,-1f,-1f,1f,1f,-1f,-1f,1f,-1f,-1f,-1f,1f,1f,-1f,1f,1f,1f,1f,-1f,1f,1f)
+            val i=shortArrayOf(0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,2,3,7,2,7,6,0,4,7,0,7,3,1,2,6,1,6,5)
+            return MeshData(v,i)
+        }
+        val v=ArrayList<Float>();val ix=ArrayList<Short>()
+        if(type==PrimitiveType.PLANE){v.addAll(listOf(-1f,0f,-1f,1f,0f,-1f,1f,0f,1f,-1f,0f,1f));ix.addAll(listOf(0,1,2,0,2,3).map{it.toShort()})}
+        else if(type==PrimitiveType.UV_SPHERE){
+            val rings=12;val seg=20
+            for(y in 0..rings){val phi=PI*y/rings;for(x in 0..seg){val th=2*PI*x/seg;v.add((sin(phi)*cos(th)).toFloat());v.add(cos(phi).toFloat());v.add((sin(phi)*sin(th)).toFloat())}}
+            for(y in 0 until rings)for(x in 0 until seg){val a=y*(seg+1)+x;val b=a+seg+1;ix.addAll(listOf(a,b,a+1,a+1,b,b+1).map{it.toShort()})}
+        } else {
+            val seg=24
+            for(y in 0..1)for(x in 0..seg){val th=2*PI*x/seg;v.add(cos(th).toFloat());v.add(if(y==0)-1f else 1f);v.add(sin(th).toFloat())}
+            for(x in 0 until seg){val a=x;val b=x+seg+1;ix.addAll(listOf(a,a+1,b,a+1,b+1,b).map{it.toShort()})}
+            val bottom=v.size/3;v.addAll(listOf(0f,-1f,0f));val top=v.size/3;v.addAll(listOf(0f,1f,0f))
+            for(x in 0 until seg){ix.addAll(listOf(bottom,x+1,x).map{it.toShort()});ix.addAll(listOf(top,seg+1+x,seg+2+x).map{it.toShort()})}
+        }
+        return MeshData(v.toFloatArray(),ix.toShortArray())
     }
-
-    fun setObjectTransform(x: Float,y: Float,z: Float,rx: Float,ry: Float,rz: Float,sx: Float,sy: Float,sz: Float) {
-        translation[0]=x; translation[1]=y; translation[2]=z
-        rotation[0]=rx; rotation[1]=ry; rotation[2]=rz
-        scale[0]=sx.coerceAtLeast(0.01f); scale[1]=sy.coerceAtLeast(0.01f); scale[2]=sz.coerceAtLeast(0.01f)
-    }
-    fun resetView() { yaw=35f; pitch=24f; distance=7f }
-    fun orbitBy(dx: Float,dy: Float) { yaw=(yaw+dx)%360f; pitch=min(85f,max(-85f,pitch+dy)) }
-    fun zoomBy(amount: Float) { distance=min(20f,max(3f,distance+amount)) }
+    fun setScene(s:List<SceneObject>,id:String?){objects=s;activeId=id}
+    fun resetView(){yaw=35f;pitch=24f;distance=7f}
+    fun frameSelected(){val o=objects.firstOrNull{it.id==activeId}?:return;distance=7f+max(o.scale.x,max(o.scale.y,o.scale.z))*2.5f}
+    fun orbitBy(dx:Float,dy:Float){yaw=(yaw+dx)%360f;pitch=(pitch+dy).coerceIn(-85f,85f)}
+    fun zoomBy(v:Float){distance=(distance+v).coerceIn(2f,120f)}
 }
