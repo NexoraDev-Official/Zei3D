@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 
 private val Teal = Color(0xFFF57900)
 private val DarkBg = Color(0xFF1D1D1D)
@@ -224,30 +225,11 @@ private fun WorkspaceScreen(
 
             // Center zone: large viewport, feature strip, and modeling tools at bottom.
             Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 5.dp)) {
-                Box(
-                    Modifier.weight(0.78f).fillMaxWidth()
-                        .background(viewport, RoundedCornerShape(4.dp))
-                ) {
-                    Column(Modifier.align(Alignment.TopStart).padding(9.dp)) {
-                        Text(editMode, color = foreground, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Perspective  ·  Scene View", color = muted, fontSize = 8.sp)
-                    }
-                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("VIEWPORT", color = foreground, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text("3D scene workspace", color = muted, fontSize = 9.sp)
-                        Text("Active tool: $activeTool", color = Teal, fontSize = 9.sp)
-                    }
-                    Column(
-                        Modifier.align(Alignment.TopEnd).padding(7.dp).widthIn(min = 120.dp)
-                            .background(panel.copy(alpha = 0.94f), RoundedCornerShape(4.dp)).padding(7.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("FITUR TAMBAHAN", color = foreground, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        Divider(color = line, modifier = Modifier.padding(vertical = 4.dp))
-                        Text("Blueprint   ·   MCP", color = muted, fontSize = 8.sp)
-                    }
-                    Text("X   Y   Z", color = muted, fontSize = 8.sp, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
-                }
+                androidx.compose.ui.viewinterop.AndroidView(
+                    modifier = Modifier.weight(0.78f).fillMaxWidth(),
+                    factory = { context -> ZeiViewport(context) },
+                    update = { }
+                )
                 Spacer(Modifier.height(5.dp))
                 Column(
                     Modifier.weight(0.22f).fillMaxWidth()
