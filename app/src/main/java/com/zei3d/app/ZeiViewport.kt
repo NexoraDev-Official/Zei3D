@@ -253,7 +253,6 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         return MeshData(v.toFloatArray(),ix.toShortArray())
     }
     fun setScene(s:List<SceneObject>,id:String?){objects=s;activeId=id}
-    fun setLightTheme(enabled:Boolean){lightTheme=enabled}
     fun setTool(tool:String){activeTool=tool}
     fun setEditableMesh(mesh:EditableMesh?,mode:MeshElementMode){editableMesh=mesh?.deepCopy();meshElementMode=mode}
     private fun drawGizmo(o:SceneObject) {
