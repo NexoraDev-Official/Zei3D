@@ -343,7 +343,7 @@ class MainActivity:ComponentActivity(){
                     ZeiScene().load(file.readText())
                     status="Saved $name"
                     showSaveCloseDialog=false
-                    onBack()     onBack()
+                    onBack()
                 }.onFailure { status="Save failed: ${it.message}" }
             }){Text("Save & Close",color=BlenderOrange)}},
             dismissButton={TextButton(onClick={showSaveCloseDialog=false}){Text("Cancel")}}
