@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
@@ -80,7 +82,7 @@ class MainActivity:ComponentActivity(){
     val projects=remember(refresh){listHomeProjects(context)}
     val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.7",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
+        Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.mipmap.ic_launcher),contentDescription="Zei3D icon",modifier=Modifier.size(54.dp));Spacer(Modifier.width(10.dp));Column(Modifier.weight(1f)){Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold);Text("3D MODELING WORKSPACE · 0.2.8",color=muted,fontSize=10.sp)};ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))}
         Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
         Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{openNew()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
         Spacer(Modifier.height(8.dp))
@@ -111,6 +113,7 @@ class MainActivity:ComponentActivity(){
     var exportFileName by remember { mutableStateOf("Scene.obj") }
     var projectName by remember(initialProject) { mutableStateOf("Untitled") }
     var showSaveCloseDialog by remember { mutableStateOf(false) }
+    var showKnifeDialog by remember { mutableStateOf(false) }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
     val fg=if(dark)Color(0xFFEAF3F4) else Color(0xFF20313A)
@@ -191,7 +194,7 @@ class MainActivity:ComponentActivity(){
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Spacer(Modifier.width(9.dp))
                     Column(Modifier.width(50.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                        listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
+                        listOf("Select","Cursor","Move","Rotate","Scale","Knife").forEach{tool->Box(Modifier.fillMaxWidth().clickable{if(tool=="Knife"){showKnifeDialog=true}else{activeTool=tool;status="$tool tool selected"}}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";"Scale"->"scale";else->"knife"},tint=if(activeTool==tool||tool=="Knife"&&showKnifeDialog)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
                         AndroidView(
@@ -206,15 +209,17 @@ class MainActivity:ComponentActivity(){
                                             sync(if (id == null) "Selection cleared" else "Object selected")
                                         },
                                         { id, axis, amount, _ ->
-                                            scene.updateObject(id) { o ->
+                                            scene.updateObjectTransient(id) { o ->
                                                 when (activeTool) {
                                                     "Move" -> when (axis) { "X" -> o.location.x += amount; "Y" -> o.location.y += amount; "Z" -> o.location.z += amount }
                                                     "Rotate" -> when (axis) { "X" -> o.rotation.x += amount * 90f; "Y" -> o.rotation.y += amount * 90f; "Z" -> o.rotation.z += amount * 90f }
-                                                    "Scale" -> { val factor = (1f + amount).coerceIn(.05f, 4f); when (axis) { "X" -> o.scale.x *= factor; "Y" -> o.scale.y *= factor; "Z" -> o.scale.z *= factor } }
+                                                    "Scale" -> { val factor = kotlin.math.exp(amount).coerceIn(.05f, 20f); when (axis) { "X" -> o.scale.x = (o.scale.x * factor).coerceIn(.001f,100f); "Y" -> o.scale.y = (o.scale.y * factor).coerceIn(.001f,100f); "Z" -> o.scale.z = (o.scale.z * factor).coerceIn(.001f,100f) } }
                                                 }
                                             }
                                             sync("Transform $activeTool · $axis")
-                                        }
+                                        },
+                                        { scene.beginTransform() },
+                                        { scene.endTransform() }
                                     )
                                 }
                             },
@@ -278,7 +283,16 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.7",color=muted,fontSize=8.sp)}
+        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.8",color=muted,fontSize=8.sp)}
+    }
+    if(showKnifeDialog){
+        AlertDialog(
+            onDismissRequest={showKnifeDialog=false},
+            title={Text("Knife · Split Primitive")},
+            text={Text("Choose an axis. The selected primitive will be split into two halves. Plane objects are not supported yet.")},
+            confirmButton={Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){ listOf("X","Y","Z").forEach{axis->TextButton(onClick={if(scene.knifeSplitActive(axis))sync("Knife split · $axis")else status="Knife split unavailable for this object";showKnifeDialog=false}){Text(axis,color=BlenderOrange)}} }},
+            dismissButton={TextButton(onClick={showKnifeDialog=false}){Text("Cancel")}}
+        )
     }
     if(showSaveCloseDialog){
         AlertDialog(
