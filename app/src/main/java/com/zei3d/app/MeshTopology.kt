@@ -47,6 +47,11 @@ class EditableMesh(
             return result.toList()
         }
 
+    fun toJson(): JSONObject = JSONObject().put("vertices", JSONArray().also { a ->
+        vertices.forEach { a.put(it.position.json()) }
+    }).put("faces", JSONArray().also { a ->
+        faces.forEach { face -> a.put(JSONArray().also { f -> face.vertices.forEach { f.put(it) } }) }
+    })
     fun deepCopy(): EditableMesh = EditableMesh(vertices, faces).also {
         it.elementMode = elementMode
         it.selectedVertices.addAll(selectedVertices)
@@ -237,6 +242,40 @@ class EditableMesh(
     }
 
     companion object {
+        fun fromJson(json: JSONObject?): EditableMesh? {
+            if (json == null) return null
+            return runCatching {
+                val va = json.optJSONArray("vertices") ?: return null
+                val fa = json.optJSONArray("faces") ?: return null
+                val vertices = (0 until va.length()).map { i -> MeshVertex(Vec3.from(va.optJSONArray(i))) }
+                val faces = (0 until fa.length()).mapNotNull { i ->
+                    val row = fa.optJSONArray(i) ?: return@mapNotNull null
+                    MeshFace((0 until row.length()).map { row.optInt(it, -1) }.filter { it in vertices.indices })
+                }.filter { it.vertices.distinct().size >= 3 }
+                if (vertices.isEmpty() || faces.isEmpty()) null else EditableMesh(vertices, faces)
+            }.getOrNull()
+        }
+        fun fromPrimitive(type: PrimitiveType): EditableMesh = when (type) {
+            PrimitiveType.CUBE -> cube()
+            PrimitiveType.PLANE -> EditableMesh(
+                listOf(Vec3(-1f,0f,-1f),Vec3(1f,0f,-1f),Vec3(1f,0f,1f),Vec3(-1f,0f,1f)).map { MeshVertex(it) },
+                listOf(MeshFace(listOf(0,1,2,3)))
+            )
+            PrimitiveType.UV_SPHERE -> {
+                val v = mutableListOf<MeshVertex>(); val f = mutableListOf<MeshFace>()
+                val rings=12; val seg=20
+                for(y in 0..rings){ val p=Math.PI*y/rings; for(x in 0 until seg){ val t=2*Math.PI*x/seg; v.add(MeshVertex(Vec3((kotlin.math.sin(p)*kotlin.math.cos(t)).toFloat(),kotlin.math.cos(p).toFloat(),(kotlin.math.sin(p)*kotlin.math.sin(t)).toFloat()))) } }
+                for(y in 0 until rings) for(x in 0 until seg){ val a=y*seg+x; val b=y*seg+(x+1)%seg; val c=(y+1)*seg+(x+1)%seg; val d=(y+1)*seg+x; if(y>0) f.add(MeshFace(listOf(a,d,c,b))) }
+                EditableMesh(v,f)
+            }
+            PrimitiveType.CYLINDER -> {
+                val v=mutableListOf<MeshVertex>(); val f=mutableListOf<MeshFace>(); val seg=24
+                for(y in 0..1) for(x in 0 until seg){ val t=2*Math.PI*x/seg; v.add(MeshVertex(Vec3(kotlin.math.cos(t).toFloat(),if(y==0)-1f else 1f,kotlin.math.sin(t).toFloat()))) }
+                f.add(MeshFace((0 until seg).toList().reversed())); f.add(MeshFace((seg until seg*2).toList()))
+                for(x in 0 until seg){ val n=(x+1)%seg; f.add(MeshFace(listOf(x,n,seg+n,seg+x))) }
+                EditableMesh(v,f)
+            }
+        }
         fun cube(): EditableMesh {
             val v = listOf(
                 Vec3(-1f,-1f,-1f), Vec3(1f,-1f,-1f),
