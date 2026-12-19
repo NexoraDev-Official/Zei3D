@@ -1,5 +1,8 @@
 package com.zei3d.app
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /**
  * Editable polygon mesh data. Indices are stable until a topology operation rebuilds
  * the mesh; callers should clear or remap selections after such an operation.
