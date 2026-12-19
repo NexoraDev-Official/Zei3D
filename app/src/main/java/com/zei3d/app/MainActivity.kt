@@ -431,6 +431,16 @@ class MainActivity:ComponentActivity(){
                                                 }
                                             }
                                             sync("Transform $activeTool · $axis")
+                                        },
+                                        { selectedMesh ->
+                                            val id = selectedId
+                                            if (id != null && scene.setMesh(id, selectedMesh)) {
+                                                editableMesh = selectedMesh
+                                                meshRevision++
+                                                revision++
+                                                status = "Mesh element selected"
+                                                viewport?.setEditableMesh(selectedMesh, meshMode)
+                                            }
                                         }
                                     )
                                 }
