@@ -29,6 +29,7 @@ fun ZeiIcon(
         "arrow-left" -> R.drawable.ic_arrow_left
         "cube" -> R.drawable.ic_cube
         "cursor" -> R.drawable.ic_cursor
+        "crosshair" -> R.drawable.ic_crosshair
         "move" -> R.drawable.ic_move
         "scale" -> R.drawable.ic_scale
         "rotate" -> R.drawable.ic_rotate
