@@ -287,6 +287,12 @@ class MainActivity:ComponentActivity(){
                             DropdownMenuItem(text={Text("Wavefront OBJ (.obj)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
                             DropdownMenuItem(text={Text("STL (.stl)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.stl",exportStl(scene.snapshot()))})
                             DropdownMenuItem(text={Text("PLY (.ply)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.ply",exportPly(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("glTF 2.0 (.gltf)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.gltf",exportGltf(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("Autodesk FBX ASCII (.fbx)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.fbx",exportFbxAscii(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("COLLADA (.dae)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.dae",exportDae(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("X3D (.x3d)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.x3d",exportX3d(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("OFF Mesh (.off)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.off",exportOff(scene.snapshot()))})
+                            DropdownMenuItem(text={Text("XYZ Point Cloud (.xyz)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.xyz",exportXyz(scene.snapshot()))})
                         }
                     }
                     DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("cube",tint=BlenderOrange,size=17.dp);Spacer(Modifier.width(12.dp));Text("Export to Roblox (.rbxmx)",color=fg)}},onClick={showFile=false;exportAs("Zei3D_Model.rbxmx",exportRobloxModel(scene.snapshot()))})
