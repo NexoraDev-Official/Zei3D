@@ -221,7 +221,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         Matrix.setIdentityM(model,0); Matrix.translateM(model,0,o.location.x,o.location.y,o.location.z)
         Matrix.rotateM(model,0,o.rotation.x,1f,0f,0f);Matrix.rotateM(model,0,o.rotation.y,0f,1f,0f);Matrix.rotateM(model,0,o.rotation.z,0f,0f,1f)
         Matrix.scaleM(model,0,o.scale.x,o.scale.y,o.scale.z);Matrix.multiplyMM(mvp,0,vp,0,model,0);GLES20.glUniformMatrix4fv(mvpLoc,1,false,mvp,0)
-        val mesh=mesh(o.type)
+        val mesh=mesh(o.type, o.editableMesh ?: if(o.id==activeId) editableMesh else null)
         GLES20.glUniform4f(color,.72f,.74f,.78f,1f)
         GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(mesh.vertices))
         val ib=ByteBuffer.allocateDirect(mesh.indices.size*2).order(ByteOrder.nativeOrder()).asShortBuffer().apply{put(mesh.indices);position(0)}
@@ -231,7 +231,18 @@ private class SceneRenderer:GLSurfaceView.Renderer {
             GLES20.glLineWidth(2f);drawLines(edge,1f,.32f,.035f,1f);GLES20.glLineWidth(1f)
         }
     }
-    private fun mesh(type:PrimitiveType):MeshData {
+    private fun mesh(type:PrimitiveType, edited:EditableMesh? = null):MeshData {
+        if (edited != null && edited.vertices.isNotEmpty() && edited.faces.isNotEmpty()) {
+            val vertices = edited.vertices.flatMap { listOf(it.position.x,it.position.y,it.position.z) }.toFloatArray()
+            val indices = ArrayList<Short>()
+            edited.faces.forEach { face ->
+                val ids = face.vertices.filter { it in edited.vertices.indices && it <= 65535 }
+                for(i in 1 until ids.size-1) {
+                    indices.add(ids[0].toShort()); indices.add(ids[i].toShort()); indices.add(ids[i+1].toShort())
+                }
+            }
+            if(indices.isNotEmpty()) return MeshData(vertices,indices.toShortArray())
+        }
         if(type==PrimitiveType.CUBE) {
             val v=floatArrayOf(-1f,-1f,-1f,1f,-1f,-1f,1f,1f,-1f,-1f,1f,-1f,-1f,-1f,1f,1f,-1f,1f,1f,1f,1f,-1f,1f,1f)
             val i=shortArrayOf(0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,2,3,7,2,7,6,0,4,7,0,7,3,1,2,6,1,6,5)
