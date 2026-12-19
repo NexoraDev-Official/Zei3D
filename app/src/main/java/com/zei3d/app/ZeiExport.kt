@@ -99,7 +99,7 @@ fun exportOff(objects:List<SceneObject>):String {
 }
 fun exportXyz(objects:List<SceneObject>):String {
     val vertices=objects.filter{it.visible}.flatMap{primitiveMesh(it).vertices}
-    return buildString { append(vertices.size).append('\n').append("Zei3D point cloud\\n");vertices.forEach{append("${it[0]} ${it[1]} ${it[2]}\\n")} }
+    return buildString { append(vertices.size).append('\n').append("Zei3D point cloud\n");vertices.forEach{append("${it[0]} ${it[1]} ${it[2]}\n")} }
 }
 private fun daeEsc(s:String)=xmlEscape(s)
 fun exportDae(objects:List<SceneObject>):String {
@@ -123,7 +123,7 @@ fun exportX3d(objects:List<SceneObject>):String {
     objects.filter{it.visible}.forEach{o->
         val m=primitiveMesh(o);val points=m.vertices.joinToString(" "){ "${it[0]} ${it[1]} ${it[2]}" }
         val indices=m.faces.joinToString(" "){it.joinToString(" ")+" -1"}
-        out.append("""<Transform translation="${o.location.x} ${o.location.y} ${o.location.z}" rotation="0 1 0 0"><Shape><IndexedFaceSet coordIndex="$indices"><Coordinate point="$points"/></IndexedFaceSet></Shape></Transform>""")
+        out.append("""<Shape><IndexedFaceSet coordIndex="$indices"><Coordinate point="$points"/></IndexedFaceSet></Shape>""")
     }
     return out.append("</Scene></X3D>").toString()
 }
