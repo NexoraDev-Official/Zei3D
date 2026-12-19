@@ -114,7 +114,7 @@ fun exportDae(objects:List<SceneObject>):String {
         out.append(m.faces.joinToString(" "){it.joinToString(" ")})
         out.append("</p></triangles></mesh></geometry>")
     }
-    out.append("</library_geometries><library_visual_scenes><visual_scene id="Scene" name="Scene">")
+    out.append("""</library_geometries><library_visual_scenes><visual_scene id="Scene" name="Scene">""")
     objects.filter{it.visible}.forEachIndexed{i,o->out.append("""<node id="node$i" name="${daeEsc(o.name)}"><instance_geometry url="#geo$i"/></node>""")}
     return out.append("</visual_scene></library_visual_scenes><scene><instance_visual_scene url="#Scene"/></scene></COLLADA>").toString()
 }
@@ -137,7 +137,7 @@ Objects: {
     objects.filter{it.visible}.forEachIndexed{i,o->
         val m=primitiveMesh(o);val verts=m.vertices.flatMap{listOf(it[0].toDouble(),it[1].toDouble(),it[2].toDouble())}
         val indices=m.faces.flatMap{f->f.mapIndexed{j,v->if(j==f.lastIndex) -v-1 else v}}
-        out.append(""" Geometry: $i, "Geometry::${o.name.replace(""","'")}", "Mesh" {
+        out.append(""" Geometry: $i, "Geometry::${o.name.replace("\\\"","'")}", "Mesh" {
   GeometryVersion: 124
   Vertices: *${verts.size} { a: ${verts.joinToString(",")} }
   PolygonVertexIndex: *${indices.size} { a: ${indices.joinToString(",")} }
@@ -148,14 +148,14 @@ Objects: {
 }
 fun exportGltf(objects:List<SceneObject>):String {
     val meshes=objects.filter{it.visible}.map{it to primitiveMesh(it)}
-    val positions=mutableListOf<Float>();val indices=mutableListOf<Int>();val nodes=StringBuilder();val meshJson=StringBuilder();var vertexOffset=0;var byteOffset=0
+    val nodes=StringBuilder();val meshJson=StringBuilder();var vertexOffset=0;var byteOffset=0
     val binary=java.io.ByteArrayOutputStream()
     meshes.forEachIndexed{i,pair->
         val (o,m)=pair
-        val start=byteOffset
-        m.vertices.forEach{v->v.forEach{value->val b=java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(value).array();binary.write(b);byteOffset+=4;positions.add(value)}}
-        val indexStart=byteOffset
-        m.faces.forEach{f->f.forEach{v->val b=java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(v+vertexOffset).array();binary.write(b);byteOffset+=4;indices.add(v+vertexOffset)}}
+        
+        m.vertices.forEach{v->v.forEach{value->val b=java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(value).array();binary.write(b);byteOffset+=4}}
+        
+        m.faces.forEach{f->f.forEach{v->val b=java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(v).array();binary.write(b);byteOffset+=4;indices.add(v+vertexOffset)}}
         val minX=m.vertices.minOfOrNull{it[0]}?:0f;val minY=m.vertices.minOfOrNull{it[1]}?:0f;val minZ=m.vertices.minOfOrNull{it[2]}?:0f
         val maxX=m.vertices.maxOfOrNull{it[0]}?:0f;val maxY=m.vertices.maxOfOrNull{it[1]}?:0f;val maxZ=m.vertices.maxOfOrNull{it[2]}?:0f
         if(i>0)meshJson.append(',')
@@ -165,7 +165,7 @@ fun exportGltf(objects:List<SceneObject>):String {
         vertexOffset+=m.vertices.size
     }
     val bytes=binary.toByteArray()
-    val views=StringBuilder();val accessors=StringBuilder();var offset=0;var vcount=0;var icount=0
+    val views=StringBuilder();val accessors=StringBuilder();var offset=0
     meshes.forEachIndexed{i,pair->
         val m=pair.second
         if(i>0){views.append(',');accessors.append(',')}
