@@ -32,16 +32,16 @@ import androidx.compose.ui.platform.LocalContext
 import java.io.BufferedReader
 import java.io.File
 
-private val BlenderOrange=Color(0xFF2878E5)
-private val DarkBg=Color(0xFF282828)
+private val BlenderOrange=Color(0xFF4777B5)
+private val DarkBg=Color(0xFF242424)
 private val DarkPanel=Color(0xFF303030)
-private val DarkPanelAlt=Color(0xFF3B3B3B)
+private val DarkPanelAlt=Color(0xFF3A3A3A)
 private val LightBg=Color(0xFFD6D6D6)
 private val LightPanel=Color(0xFFFFFFFF)
 private val LightPanelAlt=Color(0xFFE5E5E5)
 private fun Modifier.zeiPanel(dark:Boolean=true):Modifier=this
-    .background(if(dark) Color(0xFF383838) else Color(0xFFE2E2E2))
-    .border(1.dp,if(dark) Color(0xFF202020) else Color(0xFFB8B8B8))
+    .background(if(dark) Color(0xFF303030) else Color(0xFFE2E2E2))
+    .border(1.dp,if(dark) Color(0xFF1C1C1C) else Color(0xFFB8B8B8))
 
 
 private data class HomeProject(val name:String,val file:File)
@@ -256,8 +256,8 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
     LaunchedEffect(dark,viewport){viewport?.setLightTheme(!dark)}
-    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(horizontal=4.dp,vertical=4.dp)){
-        Row(Modifier.fillMaxWidth().height(34.dp).background(if(dark)Color(0xFF383838) else Color(0xFFE3E3E3),RoundedCornerShape(3.dp)).border(1.dp,if(dark)Color(0xFF202020) else Color(0xFFB8B8B8),RoundedCornerShape(3.dp)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
+    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg)){
+        Row(Modifier.fillMaxWidth().height(36.dp).background(if(dark)Color(0xFF202020) else Color(0xFFD0D0D0)).border(1.dp,if(dark)Color(0xFF171717) else Color(0xFFB8B8B8)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
@@ -343,7 +343,7 @@ class MainActivity:ComponentActivity(){
             }
             Spacer(Modifier.weight(1f))
         }
-        Row(Modifier.weight(1f).fillMaxWidth().padding(top=2.dp)){
+        Row(Modifier.weight(1f).fillMaxWidth()){
             Column(Modifier.weight(1f).fillMaxHeight()){
                 Row(Modifier.fillMaxWidth().height(38.dp).zeiPanel(dark).horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{editMode=!editMode;status=if(!editMode)"Edit Mode · Mesh tools ready" else "Object Mode"}.padding(horizontal=6.dp,vertical=5.dp)){ZeiIcon(if(editMode)"blueprint" else "cube",tint=BlenderOrange,size=14.dp);Spacer(Modifier.width(4.dp));Text(if(editMode)"Edit Mode" else "Object Mode",color=fg,fontSize=9.sp);Text(" ▾",color=muted,fontSize=8.sp)}
@@ -397,8 +397,8 @@ class MainActivity:ComponentActivity(){
                     ZeiIcon("blueprint",tint=fg,size=16.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(4.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
-                    Spacer(Modifier.width(30.dp))
-                    Column(Modifier.width(54.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=3.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.width(42.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=2.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         val sidebarTools = listOf(
                             "Select Box","3D Cursor","Move","Rotate","Scale","Transform","Annotate","Measure","Add Cube",
                             "Extrude","Inset","Bevel","Loop Cut","Knife","Poly Build","Spin","Smooth","Randomize",
@@ -442,11 +442,11 @@ class MainActivity:ComponentActivity(){
                                             status = "$tool · Edit Mode enabled"
                                         } else status = "$tool tool selected"
                                     }
-                                    .background(if(activeTool==tool) Color(0xFF4777B5).copy(alpha=.55f) else Color.Transparent)
-                                    .padding(vertical=6.dp),
+                                    .background(if(activeTool==tool) Color(0xFF4777B5) else Color.Transparent)
+                                    .padding(vertical=5.dp),
                                 horizontalAlignment=Alignment.CenterHorizontally
                             ) {
-                                ZeiIcon(iconName,tint=null,size=21.dp)
+                                ZeiIcon(iconName,tint=null,size=19.dp)
                                 Text(tool,color=if(activeTool==tool)Color.White else fg,fontSize=7.sp,maxLines=2,lineHeight=8.sp)
                             }
                             if(index==7 || index==8) Divider(Modifier.padding(vertical=3.dp),color=muted.copy(alpha=.45f))
@@ -510,12 +510,12 @@ class MainActivity:ComponentActivity(){
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(38.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
+                Row(Modifier.fillMaxWidth().height(34.dp).zeiPanel().padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
                     ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.undo())sync("Undo")}.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.clickable{if(scene.redo())sync("Redo")}.padding(3.dp));Spacer(Modifier.width(8.dp));Text("Playback",color=fg,fontSize=8.sp);Spacer(Modifier.width(8.dp));Text("Keying",color=muted,fontSize=8.sp);Spacer(Modifier.width(8.dp));ZeiIcon("undo",tint=fg,size=13.dp,modifier=Modifier.padding(3.dp));ZeiIcon("redo",tint=fg,size=13.dp,modifier=Modifier.padding(3.dp));Spacer(Modifier.width(8.dp));Text("◀  ◀◀  ▶  ▶▶  ▶",color=fg,fontSize=9.sp);Spacer(Modifier.width(10.dp));Text("1",color=fg,fontSize=9.sp);Spacer(Modifier.width(8.dp));Text("Start 1    End 250",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text(status,color=BlenderOrange,fontSize=8.sp)
                 }
             }
             if(showOutliner||showProperties){
-                Column(Modifier.fillMaxWidth(.18f).fillMaxHeight().padding(start=2.dp)){
+                Column(Modifier.fillMaxWidth(.19f).fillMaxHeight().padding(start=1.dp)){
                     if(showOutliner){
                     Column(Modifier.weight(if(showProperties) .30f else 1f).fillMaxWidth().zeiPanel()){
                         Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=13.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(3.dp))}
