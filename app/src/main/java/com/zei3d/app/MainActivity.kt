@@ -88,27 +88,93 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun HomeScreen(dark:Boolean,accent:Color,refresh:Int,toggle:()->Unit,openNew:()->Unit,openSaved:(String)->Unit){
-    val BlenderOrange=accent
     val context=LocalContext.current
     val projects=remember(refresh){listHomeProjects(context)}
-    val fg=if(dark)Color.White else Color(0xFF20313A);val muted=fg.copy(alpha=.6f)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=26.dp,vertical=22.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+    val fg=if(dark)Color.White else Color(0xFF20313A)
+    val muted=fg.copy(alpha=.6f)
+    val panel=if(dark)DarkPanel else LightPanel
+    var showRecover by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
+    var openError by remember { mutableStateOf<String?>(null) }
+    val openProjectLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
+        if(uri!=null) runCatching {
+            val payload=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()} ?: error("Cannot read selected file")
+            openSaved(payload)
+        }.onFailure { openError=it.message ?: "Unable to open project" }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.weight(1f).height(58.dp),contentAlignment=Alignment.CenterStart){
-                ZeiIcon("cube",tint=BlenderOrange.copy(alpha=if(dark).13f else .10f),size=58.dp,modifier=Modifier.align(Alignment.CenterEnd).padding(end=22.dp))
+                ZeiIcon("cube",tint=accent.copy(alpha=.13f),size=58.dp,modifier=Modifier.align(Alignment.CenterEnd).padding(end=22.dp))
                 Column(Modifier.padding(start=2.dp)){
-                    Text("Zei3D",color=BlenderOrange,fontSize=30.sp,fontWeight=FontWeight.Bold)
+                    Text("Zei3D",color=accent,fontSize=30.sp,fontWeight=FontWeight.Bold)
                     Text("3D MODELING WORKSPACE · 0.2.11",color=muted,fontSize=10.sp)
                 }
             }
             ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))
         }
-        Spacer(Modifier.height(12.dp));Text("Create something.",color=fg,fontSize=26.sp,fontWeight=FontWeight.SemiBold);Text("A touch-first 3D modeling workspace.",color=muted,fontSize=12.sp)
-        Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{openNew()}){Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=BlenderOrange,size=25.dp);Spacer(Modifier.width(14.dp));Column{Text("New Project",color=fg,fontSize=16.sp,fontWeight=FontWeight.SemiBold);Text("Start a new scene",color=muted,fontSize=12.sp)}}}
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment=Alignment.CenterVertically){Text("Your Projects",color=fg,fontSize=19.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("${projects.size} projects",color=muted,fontSize=10.sp)}
-        if(projects.isEmpty()){Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(18.dp)){Text("No saved projects yet",color=fg,fontSize=13.sp,fontWeight=FontWeight.Medium);Text("Use File → Save and Close Project in the editor. Your projects will appear here.",color=muted,fontSize=11.sp)}}}
-        else projects.forEach{project->Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(8.dp),modifier=Modifier.fillMaxWidth().clickable{runCatching{openSaved(project.file.readText())}}){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("cube",tint=BlenderOrange,size=22.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(project.name,color=fg,fontSize=14.sp,fontWeight=FontWeight.Medium);Text("Zei3D Project · ${project.file.length()/1024} KB",color=muted,fontSize=10.sp)};Text("Open  ›",color=BlenderOrange,fontSize=11.sp)}}}
+        Spacer(Modifier.height(4.dp))
+        Text("Welcome to Zei3D",color=fg,fontSize=24.sp,fontWeight=FontWeight.SemiBold)
+        Text("Create, open, and continue your 3D projects.",color=muted,fontSize=12.sp)
+        Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable{openNew()}){
+            Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+                ZeiIcon("plus",tint=accent,size=25.dp);Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)){Text("New Project",color=fg,fontSize=15.sp,fontWeight=FontWeight.SemiBold);Text("Start with a clean scene",color=muted,fontSize=11.sp)}
+                Text("›",color=accent,fontSize=22.sp)
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp),modifier=Modifier.fillMaxWidth()){
+            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.weight(1f).clickable{openProjectLauncher.launch(arrayOf("application/json","application/octet-stream","*/*"))}){
+                Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=accent,size=19.dp);Spacer(Modifier.width(9.dp));Column{Text("Open Project",color=fg,fontSize=12.sp,fontWeight=FontWeight.Medium);Text("Browse files",color=muted,fontSize=9.sp)}}
+            }
+            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.weight(1f).clickable{showRecover=true}){
+                Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("save",tint=accent,size=19.dp);Spacer(Modifier.width(9.dp));Column{Text("Recover Project",color=fg,fontSize=12.sp,fontWeight=FontWeight.Medium);Text("Restore a saved file",color=muted,fontSize=9.sp)}}
+            }
+        }
+        Spacer(Modifier.height(3.dp))
+        Row(verticalAlignment=Alignment.CenterVertically){Text("Recent Projects",color=fg,fontSize=18.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Text("${projects.size} projects",color=muted,fontSize=10.sp)}
+        if(projects.isEmpty()){
+            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth()){
+                Column(Modifier.padding(16.dp)){Text("No recent projects",color=fg,fontSize=13.sp,fontWeight=FontWeight.Medium);Text("Projects saved inside Zei3D will appear here.",color=muted,fontSize=11.sp)}
+            }
+        }else projects.forEach{project->
+            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable{runCatching{openSaved(project.file.readText())}.onFailure{openError=it.message ?: "Unable to open project"}}){
+                Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+                    ZeiIcon("cube",tint=accent,size=21.dp);Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)){Text(project.name,color=fg,fontSize=13.sp,fontWeight=FontWeight.Medium);Text("Zei3D Project · ${project.file.length()/1024} KB",color=muted,fontSize=10.sp)}
+                    Text("Open  ›",color=accent,fontSize=11.sp)
+                }
+            }
+        }
+        Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable{showWhatsNew=true}){
+            Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("lightbulb",tint=accent,size=19.dp);Spacer(Modifier.width(11.dp));Column(Modifier.weight(1f)){Text("What's New",color=fg,fontSize=12.sp,fontWeight=FontWeight.Medium);Text("See what's included in Zei3D 0.2.11",color=muted,fontSize=10.sp)};Text("›",color=accent,fontSize=20.sp)}
+        }
+    }
+    if(showRecover){
+        AlertDialog(onDismissRequest={showRecover=false},title={Text("Recover Project")},text={
+            if(projects.isEmpty()) Text("There are no saved Zei3D projects to recover.")
+            else Column(Modifier.heightIn(max=280.dp).verticalScroll(rememberScrollState())){
+                Text("Choose a saved project to reopen.",color=muted,fontSize=11.sp)
+                projects.forEach{p->TextButton(onClick={runCatching{openSaved(p.file.readText());showRecover=false}.onFailure{openError=it.message ?: "Recovery failed"}}){
+                    Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=accent,size=16.dp);Spacer(Modifier.width(8.dp));Text(p.name,color=fg)}
+                }}
+            }
+        },confirmButton={TextButton(onClick={showRecover=false}){Text("Close",color=accent)}})
+    }
+    if(showWhatsNew){
+        AlertDialog(onDismissRequest={showWhatsNew=false},title={Text("What's New · 0.2.11")},text={
+            Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
+                Text("Zei3D modeling workspace",color=fg,fontWeight=FontWeight.SemiBold)
+                Text("• Blender-inspired mobile editor layout",color=muted,fontSize=12.sp)
+                Text("• Object and Edit Mode tools",color=muted,fontSize=12.sp)
+                Text("• Inset, Extrude, Subdivide, and Merge mesh actions",color=muted,fontSize=12.sp)
+                Text("• Local project save, open, and recovery",color=muted,fontSize=12.sp)
+                Text("• OBJ, STL, PLY, and Roblox model export",color=muted,fontSize=12.sp)
+            }
+        },confirmButton={TextButton(onClick={showWhatsNew=false}){Text("OK",color=accent)}})
+    }
+    if(openError!=null){
+        AlertDialog(onDismissRequest={openError=null},title={Text("Couldn't Open Project")},text={Text(openError ?: "Unknown error")},confirmButton={TextButton(onClick={openError=null}){Text("OK",color=accent)}})
     }
 }
 
