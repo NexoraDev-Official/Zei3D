@@ -27,6 +27,14 @@ private fun primitiveMesh(o:SceneObject):ExportMesh {
             for(x in 0 until seg){val n=(x+1)%seg;f.add(intArrayOf(bottom,n,x));f.add(intArrayOf(top,seg+x,seg+n))}
         }
     }
+    o.editableMesh?.let { edited ->
+        v.clear(); f.clear()
+        edited.vertices.forEach { p -> v.add(floatArrayOf(p.position.x,p.position.y,p.position.z)) }
+        edited.faces.forEach { face ->
+            val ids=face.vertices.filter { it in v.indices }
+            for(i in 1 until ids.size-1) f.add(intArrayOf(ids[0],ids[i],ids[i+1]))
+        }
+    }
     val rx=Math.toRadians(o.rotation.x.toDouble());val ry=Math.toRadians(o.rotation.y.toDouble());val rz=Math.toRadians(o.rotation.z.toDouble())
     val transformed=v.map { p ->
         val x=p[0]*o.scale.x;val y=p[1]*o.scale.y;val z=p[2]*o.scale.z
