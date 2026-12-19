@@ -18,14 +18,17 @@ data class SceneObject(
     var location: Vec3 = Vec3(),
     var rotation: Vec3 = Vec3(),
     var scale: Vec3 = Vec3(1f,1f,1f),
-    var visible: Boolean = true
+    var visible: Boolean = true,
+    var editableMesh: EditableMesh? = null
 ) {
     fun deepCopy(newId: Boolean = false) = copy(
         id = if (newId) UUID.randomUUID().toString() else id,
-        location = location.copy(), rotation = rotation.copy(), scale = scale.copy()
+        location = location.copy(), rotation = rotation.copy(), scale = scale.copy(),
+        editableMesh = editableMesh?.deepCopy()
     )
     fun toJson() = JSONObject().put("id",id).put("name",name).put("type",type.name)
         .put("location",location.json()).put("rotation",rotation.json()).put("scale",scale.json()).put("visible",visible)
+        .put("editableMesh", editableMesh?.toJson())
     companion object {
         fun fromJson(j: JSONObject) = SceneObject(
             id=j.optString("id",UUID.randomUUID().toString()),
@@ -34,7 +37,8 @@ data class SceneObject(
             location=Vec3.from(j.optJSONArray("location")),
             rotation=Vec3.from(j.optJSONArray("rotation")),
             scale=Vec3.from(j.optJSONArray("scale")).let { if(it == Vec3()) Vec3(1f,1f,1f) else it },
-            visible=j.optBoolean("visible",true)
+            visible=j.optBoolean("visible",true),
+            editableMesh=EditableMesh.fromJson(j.optJSONObject("editableMesh"))
         )
     }
 }
@@ -53,6 +57,16 @@ class ZeiScene {
     @Synchronized fun active() = objects.firstOrNull { it.id == activeId }?.deepCopy()
     @Synchronized fun select(id: String?) { activeId = if(objects.any { it.id == id }) id else null }
     @Synchronized fun find(id: String): SceneObject? = objects.firstOrNull { it.id == id }?.deepCopy()
+    @Synchronized fun meshFor(id: String?): EditableMesh? {
+        val target = objects.firstOrNull { it.id == id } ?: return null
+        return target.editableMesh?.deepCopy() ?: EditableMesh.fromPrimitive(target.type)
+    }
+    @Synchronized fun setMesh(id: String, mesh: EditableMesh): Boolean {
+        val target = objects.firstOrNull { it.id == id } ?: return false
+        checkpoint()
+        target.editableMesh = mesh.deepCopy()
+        return true
+    }
     @Synchronized fun renameActive(newName: String): Boolean {
         val name = newName.trim()
         if (name.isEmpty()) return false
