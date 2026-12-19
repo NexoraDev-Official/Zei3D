@@ -91,15 +91,15 @@ fun exportRobloxModel(objects:List<SceneObject>):String {
 /** Simple interchange exporters. All exporters include every visible scene object and its applied transform. */
 fun exportOff(objects:List<SceneObject>):String {
     val meshes=objects.filter{it.visible}.map{primitiveMesh(it)}
-    val out=StringBuilder("OFF\\n${meshes.sumOf{it.vertices.size}} ${meshes.sumOf{it.faces.size}} 0\\n")
-    meshes.forEach{m->m.vertices.forEach{out.append("${it[0]} ${it[1]} ${it[2]}\\n")}}
+    val out=StringBuilder("OFF\n${meshes.sumOf{it.vertices.size}} ${meshes.sumOf{it.faces.size}} 0\n")
+    meshes.forEach{m->m.vertices.forEach{out.append("${it[0]} ${it[1]} ${it[2]}\n")}}
     var offset=0
-    meshes.forEach{m->m.faces.forEach{f->out.append(f.size).append(' ').append(f.joinToString(" "){(it+offset).toString()}).append('\\n')};offset+=m.vertices.size}
+    meshes.forEach{m->m.faces.forEach{f->out.append(f.size).append(' ').append(f.joinToString(" "){(it+offset).toString()}).append('\n')};offset+=m.vertices.size}
     return out.toString()
 }
 fun exportXyz(objects:List<SceneObject>):String {
     val vertices=objects.filter{it.visible}.flatMap{primitiveMesh(it).vertices}
-    return buildString { append(vertices.size).append('\\n').append("Zei3D point cloud\\n");vertices.forEach{append("${it[0]} ${it[1]} ${it[2]}\\n")} }
+    return buildString { append(vertices.size).append('\n').append("Zei3D point cloud\\n");vertices.forEach{append("${it[0]} ${it[1]} ${it[2]}\\n")} }
 }
 private fun daeEsc(s:String)=xmlEscape(s)
 fun exportDae(objects:List<SceneObject>):String {
@@ -116,7 +116,7 @@ fun exportDae(objects:List<SceneObject>):String {
     }
     out.append("""</library_geometries><library_visual_scenes><visual_scene id="Scene" name="Scene">""")
     objects.filter{it.visible}.forEachIndexed{i,o->out.append("""<node id="node$i" name="${daeEsc(o.name)}"><instance_geometry url="#geo$i"/></node>""")}
-    return out.append("</visual_scene></library_visual_scenes><scene><instance_visual_scene url="#Scene"/></scene></COLLADA>").toString()
+    return out.append("""</visual_scene></library_visual_scenes><scene><instance_visual_scene url="#Scene"/></scene></COLLADA>""").toString()
 }
 fun exportX3d(objects:List<SceneObject>):String {
     val out=StringBuilder("""<?xml version="1.0" encoding="UTF-8"?><X3D profile="Interchange" version="3.3"><Scene>""")
@@ -155,13 +155,13 @@ fun exportGltf(objects:List<SceneObject>):String {
         
         m.vertices.forEach{v->v.forEach{value->val b=java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(value).array();binary.write(b);byteOffset+=4}}
         
-        m.faces.forEach{f->f.forEach{v->val b=java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(v).array();binary.write(b);byteOffset+=4;indices.add(v+vertexOffset)}}
+        m.faces.forEach{f->f.forEach{v->val b=java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(v).array();binary.write(b);byteOffset+=4}}
         val minX=m.vertices.minOfOrNull{it[0]}?:0f;val minY=m.vertices.minOfOrNull{it[1]}?:0f;val minZ=m.vertices.minOfOrNull{it[2]}?:0f
         val maxX=m.vertices.maxOfOrNull{it[0]}?:0f;val maxY=m.vertices.maxOfOrNull{it[1]}?:0f;val maxZ=m.vertices.maxOfOrNull{it[2]}?:0f
         if(i>0)meshJson.append(',')
-        meshJson.append("""{"name":"${o.name.replace(""","'")}","primitives":[{"attributes":{"POSITION":${i*2}},"indices":${i*2+1}}]}""")
+        meshJson.append("""{"name":"${o.name.replace("\\\"","'")}","primitives":[{"attributes":{"POSITION":${i*2}},"indices":${i*2+1}}]}""")
         if(i>0)nodes.append(',')
-        nodes.append("""{"mesh":$i,"name":"${o.name.replace(""","'")}"}""")
+        nodes.append("""{"mesh":$i,"name":"${o.name.replace("\\\"","'")}"}""")
         vertexOffset+=m.vertices.size
     }
     val bytes=binary.toByteArray()
