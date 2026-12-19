@@ -33,23 +33,15 @@ import java.io.BufferedReader
 import java.io.File
 
 private val BlenderOrange=Color(0xFF2878E5)
-private val DarkBg=Color(0xFF333333)
-private val DarkPanel=Color(0xFF292929)
-private val DarkPanelAlt=Color(0xFF3A3A3A)
+private val DarkBg=Color(0xFF282828)
+private val DarkPanel=Color(0xFF303030)
+private val DarkPanelAlt=Color(0xFF3B3B3B)
 private val LightBg=Color(0xFFD6D6D6)
 private val LightPanel=Color(0xFFFFFFFF)
 private val LightPanelAlt=Color(0xFFE5E5E5)
-private fun Modifier.zeiPanel(dark:Boolean=true):Modifier=this.drawBehind{
-    val panelColors=if(dark) listOf(Color(0xFF555555),Color(0xFF383838),Color(0xFF242424),Color(0xFF3B3B3B)) else listOf(Color(0xFFFFFFFF),Color(0xFFF0F0F0),Color(0xFFE1E1E1),Color(0xFFF5F5F5))
-    drawRect(Brush.linearGradient(panelColors,Offset.Zero,Offset(size.width,size.height)))
-    var x=-size.height
-    while(x<size.width){drawLine(Color.White.copy(alpha=.025f),Offset(x,0f),Offset(x+size.height,size.height),1f);x+=14f}
-    // Subtle raised bevel: lit top/left edges and recessed bottom/right edges.
-    drawLine(Color.White.copy(alpha=.22f),Offset(0f,1f),Offset(size.width,1f),1.4f)
-    drawLine(Color.White.copy(alpha=.10f),Offset(1f,0f),Offset(1f,size.height),1.2f)
-    drawLine(Color.Black.copy(alpha=.65f),Offset(0f,size.height-1f),Offset(size.width,size.height-1f),1.6f)
-    drawLine(Color.Black.copy(alpha=.45f),Offset(size.width-1f,0f),Offset(size.width-1f,size.height),1.4f)
-}.border(1.dp,if(dark)Color(0xFF181818) else Color(0xFFB8B8B8))
+private fun Modifier.zeiPanel(dark:Boolean=true):Modifier=this
+    .background(if(dark) Color(0xFF383838) else Color(0xFFE2E2E2))
+    .border(1.dp,if(dark) Color(0xFF202020) else Color(0xFFB8B8B8))
 
 
 private data class HomeProject(val name:String,val file:File)
@@ -215,8 +207,8 @@ class MainActivity:ComponentActivity(){
     var editableMesh by remember(selectedId) { mutableStateOf(scene.meshFor(selectedId) ?: EditableMesh.cube()) }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
-    val fg=if(dark)Color(0xFFEAF3F4) else Color(0xFF20313A)
-    val muted=if(dark)Color(0xFFA4B6BC) else Color(0xFF71838A)
+    val fg=if(dark)Color(0xFFD6D6D6) else Color(0xFF252525)
+    val muted=if(dark)Color(0xFFA0A0A0) else Color(0xFF666666)
     val panel=if(dark)DarkPanel else LightPanel
     val alt=if(dark)DarkPanelAlt else LightPanelAlt
     fun sync(message:String="Ready"){
@@ -264,8 +256,8 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
     LaunchedEffect(dark,viewport){viewport?.setLightTheme(!dark)}
-    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(horizontal=8.dp,vertical=6.dp).padding(2.dp)){
-        Row(Modifier.fillMaxWidth().height(34.dp).background(if(dark)Color(0xFF242424) else Color(0xFFE3E3E3),RoundedCornerShape(3.dp)).border(1.dp,if(dark)Color(0xFF171717) else Color(0xFFB8B8B8),RoundedCornerShape(3.dp)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
+    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(horizontal=4.dp,vertical=4.dp)){
+        Row(Modifier.fillMaxWidth().height(34.dp).background(if(dark)Color(0xFF383838) else Color(0xFFE3E3E3),RoundedCornerShape(3.dp)).border(1.dp,if(dark)Color(0xFF202020) else Color(0xFFB8B8B8),RoundedCornerShape(3.dp)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
@@ -406,7 +398,7 @@ class MainActivity:ComponentActivity(){
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Spacer(Modifier.width(30.dp))
-                    Column(Modifier.width(66.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=3.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Column(Modifier.width(54.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=3.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         val sidebarTools = listOf(
                             "Select Box","3D Cursor","Move","Rotate","Scale","Transform","Annotate","Measure","Add Cube",
                             "Extrude","Inset","Bevel","Loop Cut","Knife","Poly Build","Spin","Smooth","Randomize",
@@ -450,11 +442,11 @@ class MainActivity:ComponentActivity(){
                                             status = "$tool · Edit Mode enabled"
                                         } else status = "$tool tool selected"
                                     }
-                                    .background(if(activeTool==tool) Color(0xFF365F91).copy(alpha=.55f) else Color.Transparent)
+                                    .background(if(activeTool==tool) Color(0xFF4777B5).copy(alpha=.55f) else Color.Transparent)
                                     .padding(vertical=6.dp),
                                 horizontalAlignment=Alignment.CenterHorizontally
                             ) {
-                                ZeiIcon(iconName,tint=null,size=23.dp)
+                                ZeiIcon(iconName,tint=null,size=21.dp)
                                 Text(tool,color=if(activeTool==tool)Color.White else fg,fontSize=7.sp,maxLines=2,lineHeight=8.sp)
                             }
                             if(index==7 || index==8) Divider(Modifier.padding(vertical=3.dp),color=muted.copy(alpha=.45f))
@@ -501,14 +493,14 @@ class MainActivity:ComponentActivity(){
                         )
                         Text("User Perspective\n(1) Collection | ${active?.name ?: "No Selection"}",color=Color.White.copy(alpha=.88f),fontSize=10.sp,lineHeight=14.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp))
                         Column(Modifier.align(Alignment.CenterEnd).padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
-                            Box(Modifier.size(34.dp).background(Color(0xFF292929).copy(alpha=.88f),CircleShape).border(1.dp,Color(0xFF555555),CircleShape),contentAlignment=Alignment.Center){
+                            Box(Modifier.size(34.dp).background(Color(0xFF383838).copy(alpha=.96f),CircleShape).border(1.dp,Color(0xFF555555),CircleShape),contentAlignment=Alignment.Center){
                                 Text("Z",color=Color(0xFF4388E8),fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.TopCenter).clickable{viewport?.orientToAxis("Z")}.padding(top=2.dp))
                                 Text("X",color=Color(0xFFE05A57),fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterStart).clickable{viewport?.orientToAxis("X")}.padding(start=2.dp))
                                 Text("Y",color=Color(0xFF8BC34A),fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterEnd).clickable{viewport?.orientToAxis("Y")}.padding(end=2.dp))
                                 Box(Modifier.size(9.dp).background(Color(0xFFE05A57),CircleShape).border(1.dp,Color.White,CircleShape))
                             }
                             listOf("zoom-in","zoom-out","pan","camera","grid").forEach{action->
-                                Box(Modifier.size(31.dp).background(Color(0xFF292929).copy(alpha=.9f),RoundedCornerShape(5.dp)).border(1.dp,Color(0xFF505050),RoundedCornerShape(5.dp)).clickable{
+                                Box(Modifier.size(31.dp).background(Color(0xFF383838).copy(alpha=.96f),RoundedCornerShape(5.dp)).border(1.dp,Color(0xFF505050),RoundedCornerShape(5.dp)).clickable{
                                     when(action){"zoom-in"->viewport?.zoomStep(1);"zoom-out"->viewport?.zoomStep(-1);"pan"->{panMode=!panMode;viewport?.setPanMode(panMode)};"camera"->viewport?.frameSelected();"grid"->viewport?.toggleGrid()}
                                 },contentAlignment=Alignment.Center){
                                     if(action=="zoom-out") Text("−",color=Color(0xFFD0D0D0),fontSize=18.sp) else ZeiIcon(when(action){"zoom-in"->"plus";"pan"->"move";"camera"->"camera";else->"grid"},tint=if(action=="pan"&&panMode)BlenderOrange else Color(0xFFD0D0D0),size=16.dp)
@@ -523,7 +515,7 @@ class MainActivity:ComponentActivity(){
                 }
             }
             if(showOutliner||showProperties){
-                Column(Modifier.fillMaxWidth(.23f).fillMaxHeight().padding(start=2.dp)){
+                Column(Modifier.fillMaxWidth(.18f).fillMaxHeight().padding(start=2.dp)){
                     if(showOutliner){
                     Column(Modifier.weight(if(showProperties) .30f else 1f).fillMaxWidth().zeiPanel()){
                         Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=13.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(3.dp))}
@@ -531,7 +523,7 @@ class MainActivity:ComponentActivity(){
                         Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=3.dp)){
                             Text("▾  Scene Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(5.dp))
                             Text("   ▾  Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(start=7.dp,bottom=3.dp))
-                            objects.forEach{o->Row(Modifier.fillMaxWidth().background(if(o.id==selectedId)Color(0xFF365B91)else Color.Transparent).clickable{scene.select(o.id);sync("Selected ${o.name}")}.padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
+                            objects.forEach{o->Row(Modifier.fillMaxWidth().background(if(o.id==selectedId)Color(0xFF4777B5)else Color.Transparent).clickable{scene.select(o.id);sync("Selected ${o.name}")}.padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
                                 ZeiIcon("cube",tint=if(o.id==selectedId)Color.White else muted,size=13.dp);Text(o.name,color=if(o.id==selectedId)Color.White else fg,fontSize=9.sp,modifier=Modifier.weight(1f));ZeiIcon(if(o.visible)"layers" else "blueprint",tint=muted,size=13.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")})
                             }}
                         }
