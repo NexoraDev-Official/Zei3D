@@ -216,16 +216,9 @@ class EditableMesh(
         faces.forEachIndexed { index, face -> rebuilt.addAll(replacements[index] ?: listOf(face)) }
         faces.clear()
         faces.addAll(rebuilt)
+        val insetFaces = replacements.values.map { it.last() }
         clearSelection()
-        selectedFaces.addAll(replacements.values.map { it.lastIndex }.indices.mapNotNull { i ->
-            var offset = 0
-            replacements.entries.forEach { (key, value) ->
-                if (key < replacements.keys.sorted()[i]) offset += value.size - 1
-            }
-            replacements.keys.sorted().getOrNull(i)?.let { key ->
-                faces.indexOf(replacements[key]?.lastOrNull())
-            }
-        })
+        selectedFaces.addAll(insetFaces.mapNotNull { face -> faces.indexOf(face).takeIf { it >= 0 } })
         elementMode = MeshElementMode.FACE
         return true
     }
