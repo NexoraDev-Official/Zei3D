@@ -260,29 +260,14 @@ class MainActivity:ComponentActivity(){
             }
             Text("Render",color=muted,fontSize=10.sp,modifier=Modifier.padding(horizontal=7.dp))
             Text("Window",color=muted,fontSize=10.sp,modifier=Modifier.padding(horizontal=7.dp))
-            Text("Help",color=muted,fontSize=10.sp,modifier=Modifier.padding(horizontal=7.dp))
-            Spacer(Modifier.weight(1f))
-        }
-        // Blender-style workspace strip is separated from the application menu.
-        Row(Modifier.fillMaxWidth().height(30.dp).background(if(dark)Color(0xFF303030) else Color(0xFFD0D0D0)).border(1.dp,if(dark)Color(0xFF202020) else Color(0xFFB8B8B8)).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically){
+            Text("Help",color=muted,fontSize=10.sp,modifier=Modifier.padding(horizontal=5.dp))
+            Spacer(Modifier.width(10.dp))
             listOf("Layout","Modeling","Sculpting","UV Editing").forEach{w->
-                Box(Modifier.padding(end=3.dp).background(if(workspace==w)alt else Color.Transparent,RoundedCornerShape(topStart=3.dp,topEnd=3.dp)).clickable{workspace=w}.padding(horizontal=11.dp,vertical=7.dp)){
-                    Text(w,color=if(workspace==w)fg else muted,fontSize=9.sp,fontWeight=if(workspace==w)FontWeight.SemiBold else FontWeight.Normal)
+                Box(Modifier.padding(horizontal=2.dp).background(if(workspace==w)Color(0xFF454545) else Color.Transparent,RoundedCornerShape(3.dp)).clickable{workspace=w}.padding(horizontal=7.dp,vertical=5.dp)){
+                    Text(w,color=if(workspace==w)fg else muted,fontSize=8.sp,fontWeight=if(workspace==w)FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
             Spacer(Modifier.weight(1f))
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{showOutliner=!showOutliner}.padding(horizontal=5.dp,vertical=4.dp)){
-                    ZeiIcon("layers",tint=if(showOutliner)BlenderOrange else muted,size=13.dp)
-                    Spacer(Modifier.width(3.dp))
-                    Text("Outliner",color=if(showOutliner)fg else muted,fontSize=8.sp)
-                }
-                Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{showProperties=!showProperties}.padding(horizontal=5.dp,vertical=4.dp)){
-                    ZeiIcon("settings",tint=if(showProperties)BlenderOrange else muted,size=13.dp)
-                    Spacer(Modifier.width(3.dp))
-                    Text("Properties",color=if(showProperties)fg else muted,fontSize=8.sp)
-                }
-            }
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(top=2.dp)){
             Column(Modifier.weight(1f).fillMaxHeight()){
@@ -329,7 +314,7 @@ class MainActivity:ComponentActivity(){
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Spacer(Modifier.width(9.dp))
                     Column(Modifier.width(44.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                        listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"blueprint";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
+                        listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.16f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"cursor";"Cursor"->"crosshair";"Move"->"move";"Rotate"->"rotate";else->"scale"},tint=if(activeTool==tool)BlenderOrange else fg,size=21.dp)}}
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
                         AndroidView(
