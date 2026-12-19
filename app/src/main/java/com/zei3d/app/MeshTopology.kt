@@ -228,6 +228,36 @@ class EditableMesh(
         return true
     }
 
+    /** Splits selected polygon faces into triangles while preserving their winding. */
+    fun triangulateSelectedFaces(): Boolean {
+        val chosen = selectedFaces.filter { it in faces.indices }.toSet()
+        if (chosen.isEmpty()) return false
+        val rebuilt = mutableListOf<MeshFace>()
+        val newSelection = linkedSetOf<Int>()
+        faces.forEachIndexed { index, face ->
+            if (index !in chosen || face.vertices.size <= 3) {
+                if (index in chosen) newSelection.add(rebuilt.size)
+                rebuilt.add(face)
+            } else {
+                for (i in 1 until face.vertices.size - 1) {
+                    newSelection.add(rebuilt.size)
+                    rebuilt.add(MeshFace(listOf(face.vertices[0], face.vertices[i], face.vertices[i + 1])))
+                }
+            }
+        }
+        faces.clear(); faces.addAll(rebuilt)
+        clearSelection(); selectedFaces.addAll(newSelection); elementMode = MeshElementMode.FACE
+        return true
+    }
+
+    /** Reverses winding of selected faces. */
+    fun flipSelectedFaces(): Boolean {
+        val chosen = selectedFaces.filter { it in faces.indices }
+        if (chosen.isEmpty()) return false
+        chosen.forEach { index -> faces[index] = MeshFace(faces[index].vertices.reversed()) }
+        return true
+    }
+
     private fun faceNormal(face: MeshFace): Vec3? {
         if (face.vertices.size < 3) return null
         val p0=vertices.getOrNull(face.vertices[0])?.position ?: return null
