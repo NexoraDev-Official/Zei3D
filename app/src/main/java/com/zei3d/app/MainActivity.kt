@@ -100,7 +100,7 @@ class MainActivity:ComponentActivity(){
                 ZeiIcon("cube",tint=accent.copy(alpha=.13f),size=58.dp,modifier=Modifier.align(Alignment.CenterEnd).padding(end=22.dp))
                 Column(Modifier.padding(start=2.dp)){
                     Text("Zei3D",color=accent,fontSize=30.sp,fontWeight=FontWeight.Bold)
-                    Text("3D MODELING WORKSPACE · 0.2.14",color=muted,fontSize=10.sp)
+                    Text("3D MODELING WORKSPACE · 0.3.0",color=muted,fontSize=10.sp)
                 }
             }
             ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))
@@ -139,7 +139,7 @@ class MainActivity:ComponentActivity(){
             }
         }
         Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable{showWhatsNew=true}){
-            Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("lightbulb",tint=accent,size=19.dp);Spacer(Modifier.width(11.dp));Column(Modifier.weight(1f)){Text("What's New",color=fg,fontSize=12.sp,fontWeight=FontWeight.Medium);Text("See what's included in Zei3D 0.2.14",color=muted,fontSize=10.sp)};Text("›",color=accent,fontSize=20.sp)}
+            Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("lightbulb",tint=accent,size=19.dp);Spacer(Modifier.width(11.dp));Column(Modifier.weight(1f)){Text("What's New",color=fg,fontSize=12.sp,fontWeight=FontWeight.Medium);Text("See what's included in Zei3D 0.3.0",color=muted,fontSize=10.sp)};Text("›",color=accent,fontSize=20.sp)}
         }
     }
     if(showRecover){
@@ -154,7 +154,7 @@ class MainActivity:ComponentActivity(){
         },confirmButton={TextButton(onClick={showRecover=false}){Text("Close",color=accent)}})
     }
     if(showWhatsNew){
-        AlertDialog(onDismissRequest={showWhatsNew=false},title={Text("What's New · 0.2.14")},text={
+        AlertDialog(onDismissRequest={showWhatsNew=false},title={Text("What's New · 0.3.0")},text={
             Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
                 Text("Zei3D modeling workspace",color=fg,fontWeight=FontWeight.SemiBold)
                 Text("• Blender-inspired mobile editor layout",color=muted,fontSize=12.sp)
@@ -612,7 +612,7 @@ class MainActivity:ComponentActivity(){
                     }
                 }
             }        }
-        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.2.14",color=muted,fontSize=8.sp)}
+        Row(Modifier.fillMaxWidth().height(18.dp).zeiPanel().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){Text("Zei3D · $status",color=muted,fontSize=8.sp);Spacer(Modifier.weight(1f));Text("0.3.0",color=muted,fontSize=8.sp)}
     }
     if(showSaveDialog){
         AlertDialog(onDismissRequest={showSaveDialog=false},title={Text("Save Project")},text={Column{Text("Project name",fontSize=12.sp);TextField(value=projectName,onValueChange={projectName=it},singleLine=true,placeholder={Text("Untitled")})}},confirmButton={TextButton(onClick={
