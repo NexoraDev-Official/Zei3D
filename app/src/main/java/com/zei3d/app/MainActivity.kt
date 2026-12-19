@@ -367,16 +367,26 @@ class MainActivity:ComponentActivity(){
                             }
                         }
                         Divider(Modifier.height(18.dp).width(1.dp),color=muted.copy(alpha=.4f))
-                        listOf("Inset","Extrude","Subdivide","Merge").forEach{label->
+                        listOf("Inset","Extrude","Subdivide","Merge","Triangulate","Flip").forEach{label->
                             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{
                                 when(label){
                                     "Inset"->{if(meshMode!=MeshElementMode.FACE)meshMode=MeshElementMode.FACE;if(editableMesh.selectedFaces.isEmpty())editableMesh=editableMesh.deepCopy().also{it.selectFace(0)};applyMeshEdit("Face inset"){it.insetSelectedFaces(.15f)}}
                                     "Extrude"->{if(meshMode!=MeshElementMode.FACE)meshMode=MeshElementMode.FACE;if(editableMesh.selectedFaces.isEmpty())editableMesh=editableMesh.deepCopy().also{it.selectFace(0)};applyMeshEdit("Face extruded"){it.extrudeSelectedFaces(.5f)}}
                                     "Subdivide"->{if(editableMesh.selectedEdges.isEmpty()){val first=editableMesh.edges.firstOrNull();if(first!=null)editableMesh=editableMesh.deepCopy().also{it.selectEdge(first)}};applyMeshEdit("Edges subdivided"){val changed=it.subdivideSelectedEdges();if(changed)meshMode=MeshElementMode.VERTEX;changed}}
+                                    "Triangulate"->{
+                                        if(meshMode!=MeshElementMode.FACE)meshMode=MeshElementMode.FACE
+                                        if(editableMesh.selectedFaces.isEmpty())editableMesh=editableMesh.deepCopy().also{it.selectFace(0)}
+                                        applyMeshEdit("Faces triangulated"){it.triangulateSelectedFaces()}
+                                    }
+                                    "Flip"->{
+                                        if(meshMode!=MeshElementMode.FACE)meshMode=MeshElementMode.FACE
+                                        if(editableMesh.selectedFaces.isEmpty())editableMesh=editableMesh.deepCopy().also{it.selectFace(0)}
+                                        applyMeshEdit("Face normals flipped"){it.flipSelectedFaces()}
+                                    }
                                     else->applyMeshEdit("Vertices merged"){it.mergeSelectedVertices()}
                                 }
                             }.padding(horizontal=4.dp,vertical=5.dp)){
-                                ZeiIcon(when(label){"Inset"->"blueprint";"Extrude"->"extrude";"Subdivide"->"grid";else->"blueprint"},tint=if(label=="Inset"||label=="Extrude")BlenderOrange else fg,size=13.dp);Spacer(Modifier.width(3.dp));Text(label,color=if(label=="Inset"||label=="Extrude")BlenderOrange else fg,fontSize=8.sp)
+                                ZeiIcon(when(label){"Inset"->"blueprint";"Extrude"->"extrude";"Subdivide","Triangulate"->"grid";"Flip"->"rotate";else->"blueprint"},tint=if(label=="Inset"||label=="Extrude")BlenderOrange else fg,size=13.dp);Spacer(Modifier.width(3.dp));Text(label,color=if(label=="Inset"||label=="Extrude")BlenderOrange else fg,fontSize=8.sp)
                             }
                         }
                     }else{
