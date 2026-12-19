@@ -406,8 +406,58 @@ class MainActivity:ComponentActivity(){
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Spacer(Modifier.width(9.dp))
-                    Column(Modifier.width(44.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(3.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                        listOf("Select","Cursor","Move","Rotate","Scale").forEach{tool->Box(Modifier.fillMaxWidth().clickable{activeTool=tool;status="$tool tool selected"}.background(if(activeTool==tool)BlenderOrange.copy(alpha=.22f) else Color.Transparent).padding(vertical=8.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tool){"Select"->"tool-select";"Cursor"->"tool-cursor";"Move"->"tool-move";"Rotate"->"tool-rotate";else->"tool-scale"},tint=null,size=23.dp)}}
+                    Column(Modifier.width(66.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=3.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                        val sidebarTools = listOf(
+                            "Select Box","3D Cursor","Move","Rotate","Scale","Transform","Annotate","Measure","Add Cube",
+                            "Extrude","Inset","Bevel","Loop Cut","Knife","Poly Build","Spin","Smooth","Randomize",
+                            "Edge Slide","Vertex Slide","Shrink/Fatten","Push/Pull","Shear","To Sphere","Rip Region"
+                        )
+                        sidebarTools.forEachIndexed { index, tool ->
+                            val iconName = when(tool) {
+                                "Select Box" -> "tool-select"
+                                "3D Cursor" -> "tool-cursor"
+                                "Move" -> "tool-move"
+                                "Rotate" -> "tool-rotate"
+                                "Scale" -> "tool-scale"
+                                "Transform" -> "move"
+                                "Annotate" -> "blueprint"
+                                "Measure" -> "grid"
+                                "Add Cube" -> "cube"
+                                "Extrude" -> "extrude"
+                                "Inset" -> "blueprint"
+                                "Bevel" -> "blueprint"
+                                "Loop Cut" -> "grid"
+                                "Knife" -> "blueprint"
+                                "Poly Build" -> "plus"
+                                "Spin" -> "rotate"
+                                "Smooth" -> "grid"
+                                "Randomize" -> "crosshair"
+                                "Edge Slide" -> "move"
+                                "Vertex Slide" -> "move"
+                                "Shrink/Fatten" -> "scale"
+                                "Push/Pull" -> "move"
+                                "Shear" -> "scale"
+                                "To Sphere" -> "cube"
+                                else -> "blueprint"
+                            }
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .clickable {
+                                        activeTool = tool
+                                        if(index >= 9 && !editMode) {
+                                            editMode = true
+                                            status = "$tool · Edit Mode enabled"
+                                        } else status = "$tool tool selected"
+                                    }
+                                    .background(if(activeTool==tool) Color(0xFF365F91).copy(alpha=.55f) else Color.Transparent)
+                                    .padding(vertical=6.dp),
+                                horizontalAlignment=Alignment.CenterHorizontally
+                            ) {
+                                ZeiIcon(iconName,tint=null,size=23.dp)
+                                Text(tool,color=if(activeTool==tool)Color.White else fg,fontSize=7.sp,maxLines=2,lineHeight=8.sp)
+                            }
+                            if(index==7 || index==8) Divider(Modifier.padding(vertical=3.dp),color=muted.copy(alpha=.45f))
+                        }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
                         AndroidView(
