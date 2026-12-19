@@ -212,7 +212,7 @@ class MainActivity:ComponentActivity(){
     var language by remember { mutableStateOf("English") }
     var meshMode by remember { mutableStateOf(MeshElementMode.VERTEX) }
     var meshRevision by remember { mutableIntStateOf(0) }
-    var editableMesh by remember(selectedId) { mutableStateOf(EditableMesh.cube()) }
+    var editableMesh by remember(selectedId) { mutableStateOf(scene.meshFor(selectedId) ?: EditableMesh.cube()) }
     val objects=remember(revision){scene.snapshot()}
     val active=objects.firstOrNull{it.id==selectedId}
     val fg=if(dark)Color(0xFFEAF3F4) else Color(0xFF20313A)
@@ -224,7 +224,11 @@ class MainActivity:ComponentActivity(){
     // Mesh operations update a detached topology copy before publishing it to the GL viewport.
     fun applyMeshEdit(message:String, operation:(EditableMesh)->Boolean) {
         val copy=editableMesh.deepCopy()
-        if(operation(copy)){editableMesh=copy;meshRevision++;status=message;viewport?.setEditableMesh(copy,meshMode)}
+        if(operation(copy)){
+            val id=selectedId
+            if(id==null || !scene.setMesh(id,copy)){status="No active object";return}
+            editableMesh=copy;meshRevision++;revision++;status=message;viewport?.setEditableMesh(copy,meshMode)
+        }
         else status="Mesh operation needs a valid selection"
     }
     fun selectNextMeshElement(additive:Boolean=false) {
@@ -390,6 +394,7 @@ class MainActivity:ComponentActivity(){
                                     viewport = view
                                     view.setScene(objects, selectedId)
                                     view.setTool(activeTool)
+                                    view.setEditableMesh(editableMesh, meshMode)
                                     view.setInteractionCallbacks(
                                         { id ->
                                             scene.select(id)
@@ -409,7 +414,7 @@ class MainActivity:ComponentActivity(){
                                 }
                             },
                             modifier = Modifier.fillMaxSize(),
-                            update = { it.setScene(objects, selectedId); it.setTool(activeTool) }
+                            update = { it.setScene(objects, selectedId); it.setTool(activeTool); it.setEditableMesh(editableMesh, meshMode) }
                         )
                         Text("User Perspective\n(1) Collection | ${active?.name ?: "No Selection"}",color=Color.White.copy(alpha=.88f),fontSize=10.sp,lineHeight=14.sp,modifier=Modifier.align(Alignment.TopStart).padding(10.dp))
                         Column(Modifier.align(Alignment.CenterEnd).padding(end=7.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(5.dp)){
