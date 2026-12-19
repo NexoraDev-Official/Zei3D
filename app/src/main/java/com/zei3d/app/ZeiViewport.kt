@@ -14,7 +14,7 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f; private var panMode=false
     private var onSelect: ((String?) -> Unit)? = null
     private var onTransform: ((String, String, Float, Float) -> Unit)? = null
-    fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform) }
+    fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit, meshSelection: ((EditableMesh) -> Unit)? = null) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform,meshSelection) }
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
@@ -77,7 +77,8 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var gizmoAxis: String? = null
     @Volatile private var axisScreenX = 1f
     @Volatile private var axisScreenY = 0f
-    fun setInteractionCallbacks(select:(String?)->Unit, transform:(String,String,Float,Float)->Unit){selectCallback=select;transformCallback=transform}
+    @Volatile private var meshSelectionCallback: ((EditableMesh) -> Unit)? = null
+    fun setInteractionCallbacks(select:(String?)->Unit, transform:(String,String,Float,Float)->Unit, meshSelection:((EditableMesh)->Unit)?=null){selectCallback=select;transformCallback=transform;meshSelectionCallback=meshSelection}
     fun isTransformTool()=activeTool in listOf("Move","Rotate","Scale")
     fun beginGizmoDrag(x:Float,y:Float,w:Float,h:Float){
         gizmoAxis=null
@@ -132,14 +133,57 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         val projectedDelta=dx*axisScreenX+dy*axisScreenY
         transformCallback?.invoke(id,axis,projectedDelta*0.012f,0f)
     }
+    private fun projectMeshPoint(o:SceneObject,p:Vec3,w:Float,h:Float):Pair<Float,Float>?{
+        Matrix.setIdentityM(model,0)
+        Matrix.translateM(model,0,o.location.x,o.location.y,o.location.z)
+        Matrix.rotateM(model,0,o.rotation.x,1f,0f,0f)
+        Matrix.rotateM(model,0,o.rotation.y,0f,1f,0f)
+        Matrix.rotateM(model,0,o.rotation.z,0f,0f,1f)
+        Matrix.scaleM(model,0,o.scale.x,o.scale.y,o.scale.z)
+        val combined=FloatArray(16);Matrix.multiplyMM(combined,0,vp,0,model,0)
+        val clip=FloatArray(4);Matrix.multiplyMV(clip,0,combined,0,floatArrayOf(p.x,p.y,p.z,1f),0)
+        if(clip[3]<=0f)return null
+        return Pair((clip[0]/clip[3]*.5f+.5f)*w,(.5f-clip[1]/clip[3]*.5f)*h)
+    }
+    private fun segmentDistance(x:Float,y:Float,a:Pair<Float,Float>,b:Pair<Float,Float>):Float{
+        val dx=b.first-a.first;val dy=b.second-a.second;val len=dx*dx+dy*dy
+        val t=if(len<.001f)0f else (((x-a.first)*dx+(y-a.second)*dy)/len).coerceIn(0f,1f)
+        return hypot(x-(a.first+t*dx),y-(a.second+t*dy))
+    }
     fun pick(x:Float,y:Float,w:Float,h:Float){
         if(w<=0f||h<=0f)return
+        val mesh=editableMesh
+        val obj=objects.firstOrNull{it.id==activeId && it.visible}
+        if(mesh!=null && obj!=null){
+            var bestIndex=-1;var bestDistance=Float.MAX_VALUE
+            when(meshElementMode){
+                MeshElementMode.VERTEX -> mesh.vertices.forEachIndexed{index,v->
+                    val p=projectMeshPoint(obj,v.position,w,h)?:return@forEachIndexed
+                    val d=hypot(p.first-x,p.second-y);if(d<bestDistance){bestDistance=d;bestIndex=index}
+                }
+                MeshElementMode.EDGE -> mesh.edges.forEachIndexed{index,e->
+                    val a=projectMeshPoint(obj,mesh.vertices[e.a].position,w,h)?:return@forEachIndexed
+                    val b=projectMeshPoint(obj,mesh.vertices[e.b].position,w,h)?:return@forEachIndexed
+                    val d=segmentDistance(x,y,a,b);if(d<bestDistance){bestDistance=d;bestIndex=index}
+                }
+                MeshElementMode.FACE -> mesh.faces.forEachIndexed{index,f->
+                    val points=f.vertices.mapNotNull{mesh.vertices.getOrNull(it)?.position?.let{p->projectMeshPoint(obj,p,w,h)}}
+                    if(points.size<3)return@forEachIndexed
+                    val cx=points.map{it.first}.average().toFloat();val cy=points.map{it.second}.average().toFloat()
+                    val d=hypot(cx-x,cy-y);if(d<bestDistance){bestDistance=d;bestIndex=index}
+                }
+            }
+            if(bestIndex>=0 && bestDistance<if(meshElementMode==MeshElementMode.VERTEX)28f else 36f){
+                val copy=mesh.deepCopy()
+                when(meshElementMode){MeshElementMode.VERTEX->copy.selectVertex(bestIndex);MeshElementMode.EDGE->copy.selectEdge(copy.edges[bestIndex]);MeshElementMode.FACE->copy.selectFace(bestIndex)}
+                meshSelectionCallback?.invoke(copy)
+            }
+            return
+        }
         var best:String?=null;var bestD=Float.MAX_VALUE
-        for(o in objects){
-            if(!o.visible)continue
+        for(o in objects){if(!o.visible)continue
             val projected=project(o.location.x,o.location.y,o.location.z,w,h)?:continue
-            val d=hypot(projected.first-x,projected.second-y)
-            if(d<bestD){bestD=d;best=o.id}
+            val d=hypot(projected.first-x,projected.second-y);if(d<bestD){bestD=d;best=o.id}
         }
         if(bestD<max(48f,min(w,h)*.18f))selectCallback?.invoke(best) else selectCallback?.invoke(null)
     }
