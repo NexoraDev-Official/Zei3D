@@ -219,7 +219,13 @@ class MainActivity:ComponentActivity(){
     val muted=if(dark)Color(0xFFA4B6BC) else Color(0xFF71838A)
     val panel=if(dark)DarkPanel else LightPanel
     val alt=if(dark)DarkPanelAlt else LightPanelAlt
-    fun sync(message:String="Ready"){selectedId=scene.activeId;revision++;status=message}
+    fun sync(message:String="Ready"){
+        selectedId=scene.activeId
+        editableMesh=scene.meshFor(selectedId) ?: EditableMesh.cube()
+        viewport?.setEditableMesh(editableMesh,meshMode)
+        revision++
+        status=message
+    }
     fun add(type:PrimitiveType){val name=when(type){PrimitiveType.CUBE->"Cube";PrimitiveType.PLANE->"Plane";PrimitiveType.UV_SPHERE->"Sphere";PrimitiveType.CYLINDER->"Cylinder"};scene.add(type,name);sync("$name added")}
     // Mesh operations update a detached topology copy before publishing it to the GL viewport.
     fun applyMeshEdit(message:String, operation:(EditableMesh)->Boolean) {
