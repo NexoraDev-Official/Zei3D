@@ -184,6 +184,52 @@ class EditableMesh(
         return true
     }
 
+    /** Insets each selected face toward its centroid and creates side faces. */
+    fun insetSelectedFaces(amount: Float): Boolean {
+        if (!amount.isFinite() || amount <= 0f || amount >= 0.95f) return false
+        val chosen = selectedFaces.filter { it in faces.indices }.sorted()
+        if (chosen.isEmpty()) return false
+        val replacements = mutableMapOf<Int, List<MeshFace>>()
+        chosen.forEach { faceIndex ->
+            val face = faces[faceIndex]
+            if (face.vertices.size < 3 || face.vertices.any { it !in vertices.indices }) return@forEach
+            val points = face.vertices.map { vertices[it].position }
+            val center = Vec3(points.map { it.x }.average().toFloat(), points.map { it.y }.average().toFloat(), points.map { it.z }.average().toFloat())
+            val inner = face.vertices.mapIndexed { index, old ->
+                val p = vertices[old].position
+                val next = vertices.size
+                vertices.add(MeshVertex(Vec3(
+                    center.x + (p.x-center.x)*(1f-amount),
+                    center.y + (p.y-center.y)*(1f-amount),
+                    center.z + (p.z-center.z)*(1f-amount)
+                )))
+                next
+            }
+            val ring = face.vertices.indices.map { i ->
+                val j = (i+1) % face.vertices.size
+                MeshFace(listOf(face.vertices[i], face.vertices[j], inner[j], inner[i]))
+            }
+            replacements[faceIndex] = ring + MeshFace(inner)
+        }
+        if (replacements.isEmpty()) return false
+        val rebuilt = mutableListOf<MeshFace>()
+        faces.forEachIndexed { index, face -> rebuilt.addAll(replacements[index] ?: listOf(face)) }
+        faces.clear()
+        faces.addAll(rebuilt)
+        clearSelection()
+        selectedFaces.addAll(replacements.values.map { it.lastIndex }.indices.mapNotNull { i ->
+            var offset = 0
+            replacements.entries.forEach { (key, value) ->
+                if (key < replacements.keys.sorted()[i]) offset += value.size - 1
+            }
+            replacements.keys.sorted().getOrNull(i)?.let { key ->
+                faces.indexOf(replacements[key]?.lastOrNull())
+            }
+        })
+        elementMode = MeshElementMode.FACE
+        return true
+    }
+
     private fun faceNormal(face: MeshFace): Vec3? {
         if (face.vertices.size < 3) return null
         val p0=vertices.getOrNull(face.vertices[0])?.position ?: return null
