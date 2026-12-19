@@ -18,10 +18,15 @@ import androidx.compose.ui.unit.dp
 fun ZeiIcon(
     name: String,
     modifier: Modifier = Modifier,
-    tint: Color = Color(0xFFD6D6D6),
+    tint: Color? = Color(0xFFD6D6D6),
     size: Dp = 20.dp
 ) {
     val resource = when (name) {
+        "tool-select" -> R.drawable.ic_tool_select
+        "tool-cursor" -> R.drawable.ic_tool_cursor
+        "tool-move" -> R.drawable.ic_tool_move
+        "tool-rotate" -> R.drawable.ic_tool_rotate
+        "tool-scale" -> R.drawable.ic_tool_scale
         "plus" -> R.drawable.ic_plus
         "folder-open" -> R.drawable.ic_folder_open
         "sun" -> R.drawable.ic_sun
@@ -51,6 +56,6 @@ fun ZeiIcon(
         painter = painterResource(resource),
         contentDescription = name,
         modifier = modifier.size(size),
-        colorFilter = ColorFilter.tint(tint)
+        colorFilter = tint?.let { ColorFilter.tint(it) }
     )
 }
