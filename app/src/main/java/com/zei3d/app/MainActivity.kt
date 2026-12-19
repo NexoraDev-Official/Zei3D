@@ -256,7 +256,7 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
     LaunchedEffect(dark,viewport){viewport?.setLightTheme(!dark)}
-    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg)){
+    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(start=34.dp)){
         Row(Modifier.fillMaxWidth().height(36.dp).background(if(dark)Color(0xFF202020) else Color(0xFFD0D0D0)).border(1.dp,if(dark)Color(0xFF171717) else Color(0xFFB8B8B8)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
